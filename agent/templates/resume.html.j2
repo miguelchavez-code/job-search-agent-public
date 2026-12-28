@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ name }} resume</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,700;1,8..60,400&display=swap">
+<style>
+:root { --accent: {{ accent }}; --ink: #1b1f27; --muted: #4a5160; --rule: #c9d1dd; --base: {{ base_px }}px; }
+@page { size: Letter; margin: {{ margin }}; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #fff; color: var(--ink); }
+body { font-size: var(--base); line-height: {{ line_height }}; }
+ul { margin: 2px 0 6px; padding-left: 17px; }
+li { margin: 1.5px 0; }
+p { margin: 2px 0; }
+.row { display: flex; justify-content: space-between; gap: 16px; }
+.row .right { white-space: nowrap; color: var(--muted); }
+.page-break-avoid { break-inside: avoid; }
+.row.company { margin-top: 9px; break-after: avoid; }
+.row.role { break-after: avoid; }
+.row.role strong { font-weight: 600; font-style: italic; }
+.client { color: var(--muted); font-style: italic; margin: 1px 0 2px; }
+.row.company > span:first-child { font-weight: 700; font-size: 1.06em; letter-spacing: .1px; }
+.row.company { margin-top: 11px; padding-top: 2px; }
+.skill { display: grid; grid-template-columns: 27% 1fr; gap: 10px; margin: 2px 0 4px; break-inside: avoid; }
+.skill b { font-weight: 600; }
+ul.two-col { columns: 2; column-gap: 22px; }
+ul.two-col li { break-inside: avoid; }
+
+{% if template.startswith('executive') %}
+body { font-family: "Source Sans 3", "Liberation Sans", "DejaVu Sans", sans-serif; }
+h1 { font-family: "Libre Caslon Text", "Liberation Serif", serif; font-size: 2.45em; margin: 0; line-height: 1.1; }
+.headline { font-size: 1.18em; font-weight: 600; color: var(--accent); margin-top: 3px; }
+.contact { color: var(--muted); }
+header { border-bottom: 2px solid var(--accent); padding-bottom: 9px; margin-bottom: 10px; }
+h2 { font-family: "Libre Caslon Text", "Liberation Serif", serif; font-size: 1.22em; color: var(--accent);
+     margin: 14px 0 6px; padding-bottom: 3px; border-bottom: 1px solid var(--rule); break-after: avoid; }
+h3, .company { font-size: 1em; margin: 8px 0 0; font-weight: 400; }
+h3 strong, .company strong { font-weight: 700; }
+.figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 8px 0 2px; }
+.figures div { border-top: 1px solid var(--rule); padding-top: 6px; }
+.figures b { display: block; font-family: "Libre Caslon Text", "Liberation Serif", serif; font-size: 1.8em; color: var(--accent); }
+.figures span { color: var(--muted); }
+{% else %}
+body { font-family: "Source Serif 4", "Liberation Serif", "DejaVu Serif", serif; }
+header { text-align: center; margin-bottom: 6px; }
+h1 { font-size: 2.6em; font-variant: small-caps; margin: 0; line-height: 1; letter-spacing: .5px; }
+.headline { font-style: italic; margin-top: 2px; }
+.contact { font-size: .95em; }
+h2 { font-size: 1.25em; font-weight: 400; font-variant: small-caps; border-bottom: 1px solid #111;
+     margin: 9px 0 3px; padding-bottom: 1px; break-after: avoid; }
+h3, .company { font-size: 1em; margin: 5px 0 0; }
+.figures { display: none; }
+{% endif %}
+</style>
+</head>
+<body>
+<header>
+  <h1>{{ name }}</h1>
+  {% if headline %}<div class="headline">{{ headline }}</div>{% endif %}
+  {% if contact %}<div class="contact">{{ contact }}</div>{% endif %}
+</header>
+{% if highlights and template.startswith('executive') %}
+<div class="figures" style="grid-template-columns: repeat({{ highlights|length }}, minmax(0, 1fr))">
+  {% for h in highlights %}<div><b>{{ h.figure }}</b><span>{{ h.label }}</span></div>{% endfor %}
+</div>
+{% endif %}
+{{ body | safe }}
+</body>
+</html>

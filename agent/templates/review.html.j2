@@ -1,0 +1,687 @@
+{% extends "base.html.j2" %}
+{% block title %}{{ {'review': 'Review', 'report': 'Run Report'}[tab] }} · Job Agent{% endblock %}
+{% block styles %}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}
+.progress{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap}
+.progress .txt{font-size:16px;line-height:24px}
+.lin{height:4px;border-radius:2px;background:var(--surface-3);overflow:hidden;flex:1;min-width:160px}.lin>div{height:100%;background:var(--primary);transition:width var(--t)}
+.filters{display:grid;gap:10px}
+.cgroup{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.cgroup>.label{width:68px;flex:none}
+.split{display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:16px;align-items:start}
+.queue{position:sticky;top:72px;max-height:calc(100vh - 88px);overflow:auto;padding:0;background:var(--surface);border-radius:var(--r-card);box-shadow:var(--e1)}
+.qhead{position:sticky;top:0;z-index:2;background:var(--surface);padding:10px 16px;border-bottom:1px solid var(--line-soft);display:flex;justify-content:space-between;align-items:center}
+.row{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:2px 12px;align-items:start;padding:10px 12px 10px 16px;border-bottom:1px solid var(--line-soft);cursor:pointer;position:relative;
+  background:var(--surface);transition:background var(--t),box-shadow var(--t)}
+.row:hover{box-shadow:inset 1px 0 0 var(--line),inset -1px 0 0 var(--line),0 1px 2px rgba(60,64,67,.3);z-index:1}
+.row[aria-selected=true]{background:var(--primary-container);color:var(--on-primary-container)}
+.row.dim{opacity:.6}
+.rtitle{font-weight:700;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.row.done .rtitle{font-weight:400}
+.rsub{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:4px;font-size:12px;color:var(--muted)}.row[aria-selected=true] .rsub{color:inherit}
+.rsub .tag{height:20px;padding:0 6px;font-size:11px}
+.score{font-weight:500;font-variant-numeric:tabular-nums;font-size:13px;padding-top:1px}
+.verdict{padding-top:1px}.verdict.good{color:var(--good)}.verdict.warn{color:var(--warn)}.verdict.bad{color:var(--bad)}.verdict .ms{font-size:20px}
+.hover-acts{position:absolute;right:6px;top:6px;display:none;gap:0;border-radius:20px;background:inherit;box-shadow:var(--e1)}
+.row:hover .hover-acts,.row:focus-within .hover-acts{display:flex}.hover-acts .icon-btn{width:36px;height:36px}
+.pane{display:grid;gap:16px;align-content:start;padding-top:0}
+.actionbar{position:sticky;top:64px;z-index:6;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 -20px;padding:12px 20px;background:var(--surface);
+  border-bottom:1px solid var(--line-soft);border-radius:var(--r-card) var(--r-card) 0 0}
+.actionbar .sep{flex:1}.actionbar .pos{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rhead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-start;justify-content:space-between}
+.verdictline{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:22px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.meta .stat{font-size:12px;color:var(--muted);margin-right:6px}.meta .stat b{color:var(--ink);font-weight:500}
+details.sec{border-top:1px solid var(--line-soft);padding-top:12px}
+details.sec>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;font-size:16px;line-height:24px;font-weight:500}
+details.sec>summary::-webkit-details-marker{display:none}details.sec>summary .chev{transition:transform var(--t);color:var(--muted)}
+details.sec[open]>summary .chev{transform:rotate(90deg)}details.sec>.body{display:grid;gap:10px;margin-top:10px}
+.kwgrp{display:grid;gap:6px}.kwgrp .label{color:var(--muted)}.kws{display:flex;flex-wrap:wrap;gap:6px}
+.assist{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px 0 6px;border-radius:8px;border:1px solid var(--line);font-size:12.5px;background:var(--surface)}
+.assist .ms{font-size:16px}.assist.yes .ms{color:var(--good)}.assist.no .ms{color:var(--bad)}.assist.no{color:var(--muted)}
+.jd{font-family:inherit;white-space:pre-wrap;max-height:520px;overflow:auto;font-size:14px;line-height:22px;padding:16px;background:var(--surface-1);border-radius:var(--r-sm);margin:0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.cols ul{margin:4px 0;padding-left:18px}
+.gates{margin:0;padding:0;list-style:none;display:grid;gap:6px}.gates li{display:flex;gap:8px}.gates .ms{font-size:18px}.gates .ok .ms{color:var(--good)}.gates .skipped{color:var(--muted)}
+.restools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.canvas{background:var(--surface-3);border-radius:var(--r-sm);padding:24px 16px}
+.paper{max-width:8.5in;margin:0 auto;background:#fff;box-shadow:var(--e1)}.paper iframe{display:block;width:100%;border:0;min-height:400px;background:#fff}
+.editor{display:grid;gap:12px}
+.editor textarea{width:100%;min-height:640px;font:12.5px/1.55 ui-monospace,Menlo,monospace;padding:12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);color:var(--ink);resize:vertical}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;display:inline-block;animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pdfbox{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-radius:var(--r-sm);background:var(--surface-1)}
+.accline{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:14px}.accline .ok{color:var(--good)}.accline .no{color:var(--bad)}.accline .wa{color:var(--warn-ink)}
+.linkbtn{border:0;background:none;color:var(--primary);font:inherit;font-weight:500;cursor:pointer;padding:0}.linkbtn:hover{text-decoration:underline}
+.chg{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--line-soft);border-radius:var(--r-sm);background:var(--surface)}
+.chg.done{background:var(--surface-1);border-color:transparent}.chg.done .ctext{color:var(--muted)}
+.chg .ctop{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.chg .ctop .sp{flex:1}
+.ctext{line-height:22px}.ctext del{background:var(--bad-container);color:var(--bad-ink);text-decoration:line-through}.ctext ins{background:var(--good-container);color:var(--good-ink);text-decoration:none}
+.chg.done .ctext del{display:none}.chg.done .ctext ins{background:none;color:inherit}
+.verify{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 10px;border-radius:var(--r-sm);background:var(--warn-container);color:var(--warn-ink);font-size:13px}
+.verify.ok{background:var(--good-container);color:var(--good-ink)}
+.chg textarea{width:100%;min-height:72px;font:inherit;padding:8px 10px;border:1px solid var(--primary);border-radius:var(--r-sm);background:var(--surface);color:var(--ink);resize:vertical}
+.secttl{display:flex;gap:8px;align-items:baseline;margin-top:6px}.secttl .title-s{color:var(--ink)}
+.unused{font-size:13px}.unused li{margin:4px 0}.reviewbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.mq{display:inline-flex;align-items:center;gap:4px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0}.keys kbd{font:500 12px/20px Roboto Mono,ui-monospace,monospace;padding:0 8px;border-radius:4px;background:var(--surface-3);border:1px solid var(--line)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--e1);padding:16px 20px}
+.tile b{display:block;font-size:32px;line-height:40px;font-weight:400;font-variant-numeric:tabular-nums}.tile span{font-size:12px;color:var(--muted)}
+details.card>summary{cursor:pointer;font-size:16px;font-weight:500;line-height:24px}
+.cobar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cobar input[type=search]{font:inherit;height:40px;padding:0 16px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink);min-width:220px}
+.cowrap{max-height:480px;overflow:auto;border-radius:var(--r-sm);border:1px solid var(--line-soft)}
+.cowrap tr.off td{color:var(--muted)}.cowrap td input{width:18px;height:18px;margin:0;cursor:pointer;accent-color:var(--primary)}
+.formrow{display:flex;flex-wrap:wrap;gap:16px;align-items:end}
+@media (max-width:900px){.split{grid-template-columns:1fr}.queue{position:static;max-height:none}.editor textarea{min-height:320px}
+  .actionbar{top:64px}.cgroup>.label{width:100%}}
+{% endblock %}
+
+{% block content %}
+{% if tab == 'review' %}
+  {% if not run %}<div class="card empty">No run yet. Run discover, then draft.</div>
+  {% elif not roles %}<div class="card empty">No roles passed all nine gates in run {{ run.id }}.</div>
+  {% else %}
+  {% for h in health %}
+  <div class="banner bad" role="alert"><span class="ms" aria-hidden="true">error</span>
+    <span>Run {{ run.id }} {{ h.stage }}: {% if h.tokens == 0 %}{{ h.calls }} Claude calls returned no tokens{% else %}{{ h.failed }} of {{ h.calls }} Claude calls failed ({{ h.pct }}%){% endif %}. Some roles may be missing scores or resumes. <a href="/usage">See usage</a></span></div>
+  {% endfor %}
+  <section class="card progress" aria-label="Review progress">
+    <div class="txt" id="progTxt"></div>
+    <div class="lin" role="progressbar" aria-label="Roles reviewed" id="progBar" aria-valuemin="0" aria-valuemax="{{ roles | length }}"><div></div></div>
+    <button class="btn tonal" id="build" data-tip="Builds or retries the PDF of every approved role"><span class="ms" aria-hidden="true">picture_as_pdf</span><span id="buildTxt">Build all approved</span></button>
+    <button class="btn text" id="staleBtn" hidden><span class="ms" aria-hidden="true">bolt</span><span id="staleTxt"></span></button>
+    <button class="icon-btn" id="keysBtn" data-tip="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><span class="ms" aria-hidden="true">keyboard</span></button>
+  </section>
+  <section class="filters" id="filters" aria-label="Filters"></section>
+  <div class="split">
+    <section class="queue" aria-label="Role queue"><div class="qhead"><span class="title-s" id="qCount"></span><span class="label muted">Sorted by score</span></div>
+      <div id="queue" role="listbox" aria-label="Roles"></div></section>
+    <article class="card pane" id="pane" aria-live="polite"></article>
+  </div>
+  {% endif %}
+
+{% elif tab == 'report' %}
+  <div class="head"><h1 class="title-l">Run report</h1>{% if run %}<span class="muted">Run {{ run.id }} · {{ '{:,}'.format(run.found or 0) }} postings found · {{ summary.roles }} passed all nine gates</span>{% endif %}</div>
+  {% if roles %}
+  <section class="tiles" aria-label="Summary">
+    <div class="tile"><b>{{ summary.roles }}</b><span>roles shortlisted</span></div>
+    <div class="tile"><b>{{ summary.places }}</b><span>cities</span></div>
+    <div class="tile"><b>{{ summary.companies }}</b><span>companies</span></div>
+    <div class="tile"><b>{{ summary.avg }}</b><span>average score</span></div>
+    <div class="tile"><b>{{ summary.ready }}</b><span>resumes ready</span></div>
+    <div class="tile"><b>{{ summary.built }}</b><span>PDFs built</span></div>
+    <div class="tile"><b>{{ summary.applied }}</b><span>applied</span></div>
+    <div class="tile"><b>{{ summary.serpapi if summary.source_known else 'n/a' }}</b><span>{{ 'from SerpApi' if summary.source_known else 'SerpApi source not recorded' }}</span></div>
+  </section>
+  {% endif %}
+  {% if run %}
+  <details class="card" id="serp">
+    <summary>Google Jobs (SerpApi) this run:
+      {% if not serp %}<span class="muted">not recorded</span>
+      {% elif not serp.key_set %}<span class="muted">off, no SERPAPI_KEY in .env</span>
+      {% elif not serp.enabled %}<span class="muted">off, no queries in config.yaml</span>
+      {% else %}{{ serp.results }} results · {{ serp.readable }} on a readable hiring system · {{ serp.new }} new roles · {{ serp.funnel.shortlisted }} shortlisted{% endif %}
+    </summary>
+    <div style="display:grid;gap:12px;margin-top:12px">
+    {% if not serp %}
+      <p class="muted" style="margin:0">This run started before the agent recorded SerpApi results. The next discover run will show what Google Jobs returned.</p>
+    {% elif not serp.enabled %}
+      <p class="muted" style="margin:0">{% if not serp.key_set %}Add SERPAPI_KEY to .env, then recreate the containers.{% else %}Add searches under discovery.serpapi_queries in config.yaml.{% endif %}</p>
+    {% else %}
+      <p class="muted" style="margin:0">Google Jobs results are leads only. A lead counts when one of its apply links points to Greenhouse, Lever, Ashby, Workday, SmartRecruiters or amazon.jobs; the role is then read from that system and goes through the same nine gates. {{ serp.already_crawled }} of the loaded leads were already found by the company crawl{% if serp.funnel.both_shortlisted %} ({{ serp.funnel.both_shortlisted }} of them shortlisted){% endif %}.</p>
+      <div class="scroll"><table class="data"><thead><tr><th>Search</th><th>Location</th><th class="num">Results</th><th class="num">Readable</th><th class="num">Loaded</th><th>Note</th></tr></thead><tbody>
+        {% for q in serp.queries %}<tr><td>{{ q.q }}</td><td>{{ q.location }}</td><td class="num">{{ q.results }}</td><td class="num">{{ q.readable }}</td><td class="num">{{ q.loaded }}</td><td>{{ q.error }}</td></tr>{% endfor %}
+      </tbody></table></div>
+      <p style="margin:0"><strong>New roles from Google Jobs:</strong> {{ serp.new }} loaded, {{ serp.funnel.target_titles }} with target titles, {{ serp.funnel.passed }} passed every gate, {{ serp.funnel.shortlisted }} shortlisted.{% if serp.funnel.gates %} Dropped at: {% for g, n in serp.funnel.gates %}{{ g }} {{ n }}{% if not loop.last %}, {% endif %}{% endfor %}.{% endif %}</p>
+      {% if serp.other_sites %}<p class="muted" style="margin:0">Results the agent cannot read (apply link on another site): {% for site, n in serp.other_sites %}{{ site }} {{ n }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+    {% endif %}
+    </div>
+  </details>
+
+  <details class="card" open>
+    <summary>Filtered out this run ({{ filtered | length }})</summary>
+    {% if loc_skipped and loc_skipped.total %}<p class="muted">
+      Also skipped and not saved: {{ loc_skipped.total }} roles outside your locations
+      ({{ loc_skipped.non_us }} outside the US, {{ loc_skipped.out_of_area }} elsewhere in the US{% if loc_skipped.old_unread %}, {{ loc_skipped.old_unread }} Workday listings already 30+ days old{% endif %}).
+      Most from {% for c, n in (loc_skipped.by_company | dictsort(by='value', reverse=true))[:6] %}{{ c }} {{ n }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+    <div class="scroll" style="max-height:560px;overflow:auto;margin-top:8px"><table class="data"><thead><tr><th>Role</th><th>Company</th><th>Location</th><th>Gate</th><th>Reason</th><th>Source</th></tr></thead><tbody>
+      {% for f in filtered %}<tr><td>{{ f.title }}</td><td>{{ f.company }}</td><td>{{ f.location }}</td><td>{{ f.failed_gate }}</td><td>{{ f.reason }}</td><td>{{ {'serpapi': 'Google Jobs', 'both': 'Crawl + Google Jobs'}.get(f.source, 'Crawl') }}</td></tr>{% endfor %}
+    </tbody></table></div>
+  </details>
+  {% endif %}
+
+  <details class="card">
+    <summary>Company results ({{ companies | length }} companies)</summary>
+    <p class="muted">"This run" counts run {{ run.id if run else '' }} only; "(all runs)" adds up every run since the agent started, including roles shortlisted before the keyword fit check existed. A good fit is a keyword fit of {{ '%.0f' % fit_floor }}% or more. Turn companies on or off in <a href="/settings/companies">Settings</a>.</p>
+    <div class="cowrap"><table class="data"><thead><tr><th>Company</th><th>Job site</th><th class="num">This run: found</th><th class="num">This run: good fits</th><th class="num">This run: shortlisted</th><th class="num">Found (all runs)</th><th class="num">Fit checked (all runs)</th><th class="num">Good fits (all runs)</th><th class="num">Shortlisted (all runs)</th></tr></thead><tbody>
+      {% for c in companies %}<tr{% if c.paused %} class="muted"{% endif %}><td>{{ c.name }}{% if c.paused %} <span class="tag">paused</span>{% endif %}</td><td class="muted">{{ c.type }}</td>
+        <td class="num">{{ c.run_stored }}</td><td class="num">{{ c.run_good }}</td><td class="num">{{ c.run_shortlisted }}</td><td class="num">{{ c.stored }}</td><td class="num">{{ c.checked }}</td><td class="num">{{ c.good }}</td><td class="num">{{ c.shortlisted }}</td></tr>{% endfor %}
+    </tbody></table></div>
+  </details>
+
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if tab == 'review' and roles %}
+<script id="data" type="application/json">{{ {'roles': roles, 'lanes': lanes, 'target': ats_target} | tojson }}</script>
+<script>
+const DATA = JSON.parse($('data').textContent);
+const roles = DATA.roles, byKey = Object.fromEntries(roles.map(r => [r.key, r]));
+window.liveSearch = true;
+const DEFAULTS = {dec: 'new', score: 0, src: 'all', lane: '', place: '', hideSkip: false, atsMet: false};
+const F = Object.assign({}, DEFAULTS, store.get('filters', {}));
+{ const q0 = new URLSearchParams(location.search).get('q'); if (q0) $('q').value = q0; }
+let selected = store.get('selected', null), editing = false;
+const openSecs = new Set(session.get('open', []));
+const HIDDEN = ['reject', 'not_applicable'];
+// decision: [button label, past tense, icon, key]
+const DEC = {approved: ['Approve', 'Approved', 'check', 'a'], later: ['Later', 'Later', 'schedule', 'l'], reject: ['Reject', 'Rejected', 'close', 'r'],
+             not_applicable: ['Not applicable', 'Not applicable', 'block', 'n'], applied: ['Applied', 'Applied', 'send', '']};
+const VERDICT = {send: ['Send', 'good', 'thumb_up'], borderline: ['Borderline', 'warn', 'help'], skip: ['Skip', 'bad', 'thumb_down'], unknown: ['No review', '', 'help']};
+const MODE = {remote: ['Remote', 'home_work'], hybrid: ['Hybrid', 'apartment'], onsite: ['On site', 'business'], unknown: ['Work mode unknown', 'help']};
+const PAY = {meets: ['good', 'Pay meets '], partial: ['warn', 'Pay partly meets '], below: ['bad', 'Pay below '], unknown: ['warn', 'Pay not posted']};
+const fmt = n => n === null || n === undefined ? 'n/a' : Math.round(n);
+const k0 = n => '$' + Math.round(n / 1000) + 'K';
+const enc = k => encodeURIComponent(k);
+const short = r => r.company + ' · ' + r.title;
+
+const payTag = (r, full) => {const [cls, label] = PAY[r.pay_status] || PAY.unknown;
+  return el('span', {class: 'tag ' + cls, title: r.pay ? 'Posted pay ' + r.pay + '; your minimum is ' + k0(r.pay_target) : 'No pay range in the posting'},
+    icon('payments'), r.pay_status === 'unknown' ? label : label + k0(r.pay_target) + (full && r.pay ? ' (' + r.pay + ')' : ''));};
+const modeTag = r => {const [label, ic] = MODE[r.work_mode] || MODE.unknown; return el('span', {class: 'tag' + (r.work_mode === 'unknown' ? ' warn' : '')}, icon(ic), label);};
+const verdictIcon = r => {const [label, cls, ic] = VERDICT[r.verdict] || VERDICT.unknown;
+  return el('span', {class: 'verdict ' + cls, title: 'Recruiter verdict: ' + label, role: 'img', 'aria-label': 'Verdict ' + label}, icon(ic, true));};
+const PDFST = {queued: ['', 'PDF queued', 'schedule'], building: ['info', 'Building PDF', null], ready: ['good', 'PDF ready', 'picture_as_pdf'],
+               outdated: ['warn', 'PDF outdated', 'update'], failed: ['bad', 'PDF failed', 'error']};
+const pdfSt = r => (r.pdf_state && r.pdf_state.state) || 'none';
+const pdfTag = r => {const st = PDFST[pdfSt(r)]; if (!st) return null;
+  return el('span', {class: 'tag ' + st[0], title: (r.pdf_state && r.pdf_state.error) || st[1]}, st[2] ? icon(st[2]) : el('span', {class: 'spin', 'aria-hidden': 'true'}), st[1]);};
+const drSt = r => (r.draft_state && r.draft_state.state) || 'none';
+const draftTag = r => r.markdown ? null : drSt(r) === 'drafting' ? el('span', {class: 'tag info'}, el('span', {class: 'spin', 'aria-hidden': 'true'}), 'Drafting')
+  : drSt(r) === 'queued' ? el('span', {class: 'tag'}, icon('schedule'), 'Draft queued')
+  : drSt(r) === 'failed' ? el('span', {class: 'tag bad'}, icon('error'), 'Draft failed')
+  : r.status === 'fail' ? el('span', {class: 'tag bad'}, icon('error'), 'Draft failed')
+  : el('span', {class: 'tag', title: 'Drafted when you approve it'}, icon('hourglass_empty'), 'Not drafted');
+const stale = r => !!(r.master && r.master.stale && r.master.stale.length);
+function masterBanner(r){
+  if (!stale(r)) return null;
+  const quick = r.master.quick;
+  return el('div', {class: 'banner warn'}, icon('update'), el('span', {style: 'flex:1', text: 'Made from an older master resume: ' + r.master.stale.join(', ') + ' changed since. ' +
+      (quick ? 'A quick update patches it without Claude.' : 'A redraft writes it again from the current master (uses Claude).')}),
+    quick ? el('button', {class: 'btn tonal sm', type: 'button', async onclick(e){e.currentTarget.disabled = true;
+      try{const q = await post('/api/master/quick-update', {keys: [r.key]}); await refresh(r.key);
+        snack(q.updated.length ? 'Updated: ' + (q.updated[0].notes.join(', ') || 'no change needed') + '. Rebuild the PDF when ready.' : 'Nothing to update.');}
+      catch(err){snack('Quick update failed.');}}}, icon('bolt'), 'Quick update') : null,
+    el('button', {class: 'btn ' + (quick ? 'text' : 'tonal') + ' sm', type: 'button', onclick(){redraftRole(r);}}, icon('edit_document'), 'Redraft'));
+}
+async function refresh(key){try{updateRole(await (await fetch('/api/role/' + enc(key))).json());}catch(e){} render();}
+async function redraftRole(r){
+  let discard = false;
+  if (r.edited){if (!await ask('Redraft and replace your edit?', 'This resume has your own edits. A redraft writes it again from the current master and your edited version is removed.', 'Redraft')) return; discard = true;}
+  try{const j = await post('/api/redraft', {keys: [r.key], discard_edits: discard});
+    if (j.started.length){r.draft_state = {state: 'queued'}; render(); startPolling(); snack('Redrafting ' + short(r) + '. You will get a message when it is ready.');}}
+  catch(e){snack('Could not start the redraft.');}
+}
+const verifyLeft = r => (r.review && r.review.counts && r.review.counts.verify) || 0;
+
+function visible(r){
+  const q = $('q').value.trim().toLowerCase();
+  if (q && !(r.title + ' ' + r.company + ' ' + r.place + ' ' + (r.location || '')).toLowerCase().includes(q)) return false;
+  if ((r.combined || 0) < F.score) return false;
+  if (F.dec === 'new' && r.decision) return false;
+  if (F.dec === 'active' && HIDDEN.includes(r.decision)) return false;
+  if (!['new', 'active', 'all'].includes(F.dec) && r.decision !== F.dec) return false;
+  if (F.src === 'crawl' && r.source !== 'ats') return false;
+  if (F.src === 'serpapi' && !['serpapi', 'both'].includes(r.source)) return false;
+  if (F.lane && r.lane !== F.lane) return false;
+  if (F.place && r.place !== F.place) return false;
+  if (F.hideSkip && r.verdict === 'skip') return false;
+  if (F.atsMet && !(r.loop && r.loop.status === 'met')) return false;
+  return true;
+}
+const visibleList = () => roles.filter(visible).sort((a, b) => (b.combined || 0) - (a.combined || 0) || a.title.localeCompare(b.title));
+function saveF(){store.set('filters', F);}
+
+function renderProgress(){
+  const n = roles.length, todo = roles.filter(r => !r.decision).length;
+  const pending = roles.filter(r => r.decision === 'approved' && pdfSt(r) !== 'ready').length;
+  const done = n - todo - pending, mins = Math.ceil(todo * 20 / 60 + pending * 3);
+  $('progTxt').textContent = done + ' of ' + n + ' reviewed' + (mins ? ' · ~' + mins + ' min left' : ' · all done');
+  $('progBar').firstChild.style.width = (n ? done / n * 100 : 0) + '%'; $('progBar').setAttribute('aria-valuenow', done);
+  const building = roles.filter(r => ['queued', 'building'].includes(pdfSt(r))).length;
+  const toBuild = roles.filter(r => (r.decision === 'approved' || r.pdf) && ['none', 'failed', 'outdated'].includes(pdfSt(r))).length;
+  $('buildTxt').textContent = building ? 'Building ' + building + ' PDF' + (building > 1 ? 's' : '') + '…' : toBuild ? 'Build all approved (' + toBuild + ')' : 'Build all approved';
+  $('build').disabled = !toBuild;
+  const badge = document.querySelector('.rail .badge'); if (badge){badge.textContent = todo; badge.hidden = !todo;}
+  const q = roles.filter(r => stale(r) && r.master.quick).length;
+  $('staleBtn').hidden = !q; $('staleTxt').textContent = 'Quick update ' + q + ' from an older master';
+}
+
+function chipGroup(label, key, options){
+  return el('div', {class: 'cgroup', role: 'group', 'aria-label': label}, el('span', {class: 'label muted', text: label}),
+    options.map(([val, text, count]) => el('button', {class: 'chip', 'aria-pressed': String(F[key] === val),
+      onclick(){F[key] = val; if (key === 'lane') F.place = ''; saveF(); render();}},
+      F[key] === val ? icon('check') : null, text + (count !== undefined ? ' · ' + count : ''))));
+}
+function renderFilters(){
+  const box = $('filters'); box.textContent = '';
+  const cnt = fn => roles.filter(fn).length;
+  box.append(chipGroup('Decision', 'dec', [['new', 'New', cnt(r => !r.decision)], ['active', 'Active'], ['approved', 'Approved', cnt(r => r.decision === 'approved')],
+    ['later', 'Later', cnt(r => r.decision === 'later')], ['applied', 'Applied', cnt(r => r.decision === 'applied')],
+    ['reject', 'Rejected', cnt(r => r.decision === 'reject')], ['not_applicable', 'Not applicable', cnt(r => r.decision === 'not_applicable')], ['all', 'All', roles.length]]));
+  const lanes = DATA.lanes.filter(l => roles.some(r => r.lane === l.key));
+  box.append(chipGroup('Region', 'lane', [['', 'All'], ...lanes.map(l => [l.key, l.label, cnt(r => r.lane === l.key)])]));
+  if (F.lane){const places = [...new Set(roles.filter(r => r.lane === F.lane).map(r => r.place))].sort();
+    if (places.length > 1) box.append(chipGroup('City', 'place', [['', 'All'], ...places.map(p => [p, p, cnt(r => r.lane === F.lane && r.place === p)])]));}
+  const skips = roles.filter(r => r.verdict === 'skip' && !r.decision);
+  const more = el('div', {class: 'cgroup'}, el('span', {class: 'label muted', text: 'More'}),
+    [...chipGroup('Score', 'score', [[0, 'Any score'], [60, '60+'], [70, '70+'], [80, '80+']]).querySelectorAll('.chip')],
+    el('span', {style: 'width:8px'}),
+    [...chipGroup('Source', 'src', [['all', 'All sources'], ['crawl', 'Company crawl'], ['serpapi', 'SerpApi']]).querySelectorAll('.chip')],
+    el('span', {style: 'width:8px'}),
+    el('button', {class: 'chip', 'aria-pressed': String(F.hideSkip), onclick(){F.hideSkip = !F.hideSkip; saveF(); render();}}, F.hideSkip ? icon('check') : icon('visibility_off'), 'Hide Skip · ' + cnt(r => r.verdict === 'skip')),
+    el('button', {class: 'chip', 'aria-pressed': String(F.atsMet), onclick(){F.atsMet = !F.atsMet; saveF(); render();}}, F.atsMet ? icon('check') : null, 'ATS ' + DATA.target + '% met'),
+    skips.length ? el('button', {class: 'btn outlined sm danger', style: 'margin-left:8px', onclick: rejectSkips, 'data-tip': 'Undo is offered right after'},
+      icon('thumb_down'), 'Reject all marked Skip (' + skips.length + ')') : null);
+  box.append(more);
+}
+
+function renderQueue(){
+  const q = $('queue'); q.textContent = '';
+  const list = visibleList();
+  if (!list.find(r => r.key === selected)) selected = list.length ? list[0].key : null;
+  $('qCount').textContent = list.length + ' role' + (list.length === 1 ? '' : 's');
+  if (!list.length) q.append(el('div', {class: 'empty'}, 'No roles match these filters.', el('br'),
+    el('button', {class: 'btn text', onclick(){Object.assign(F, DEFAULTS, {dec: 'all'}); $('q').value = ''; saveF(); render();}}, 'Show all roles')));
+  list.forEach(r => q.append(row(r)));
+}
+function row(r){
+  return el('div', {class: 'row' + (r.decision ? ' done' : '') + (HIDDEN.includes(r.decision) ? ' dim' : ''), role: 'option', 'data-key': r.key,
+      'aria-selected': String(r.key === selected), tabindex: r.key === selected ? '0' : '-1', onclick(e){if (!e.target.closest('.hover-acts')) select(r.key);}},
+    verdictIcon(r),
+    el('div', {}, el('div', {class: 'rtitle', text: r.title}),
+      el('div', {class: 'rsub'}, el('span', {text: r.company}), modeTag(r), payTag(r, false),
+        r.decision ? el('span', {class: 'tag info'}, icon(DEC[r.decision][2]), DEC[r.decision][1]) : null, draftTag(r), pdfTag(r),
+        stale(r) ? el('span', {class: 'tag warn', title: 'Changed since: ' + r.master.stale.join(', ')}, icon('update'), 'Older master') : null)),
+    el('span', {class: 'score', title: 'Score', text: fmt(r.combined)}),
+    el('div', {class: 'hover-acts'}, ['approved', 'later', 'reject'].map(d => el('button', {class: 'icon-btn', 'data-tip': DEC[d][0] + ' (' + DEC[d][3] + ')',
+      'aria-label': DEC[d][0] + ' ' + r.title, onclick(e){e.stopPropagation(); decide(r.key, d, {advance: r.key === selected});}}, icon(DEC[d][2])))));
+}
+
+function sec(id, title, open, ...body){
+  const d = el('details', {class: 'sec', open: open || openSecs.has(id) || null}, el('summary', {}, icon('chevron_right'), title), el('div', {class: 'body'}, body));
+  d.querySelector('.chev') || d.querySelector('summary .ms').classList.add('chev');
+  d.addEventListener('toggle', () => {if (open) return; d.open ? openSecs.add(id) : openSecs.delete(id); session.set('open', [...openSecs]);});
+  return d;
+}
+function list(title, items){return el('div', {}, el('div', {class: 'title-s', text: title}), el('ul', {}, (items && items.length ? items : ['None']).map(x => el('li', {text: x}))));}
+
+function actionBar(r){
+  const vis = visibleList(), i = vis.findIndex(x => x.key === r.key);
+  const left = verifyLeft(r);
+  const btn = (d, cls) => el('button', {class: 'btn ' + cls, 'aria-pressed': String(r.decision === d),
+    'data-tip': d === 'approved' && left && r.decision !== d ? 'Clear ' + left + ' verify marker' + (left > 1 ? 's' : '') + ' first' : DEC[d][3] ? DEC[d][0] + ' (' + DEC[d][3] + ')' : null,
+    disabled: d === 'approved' && left && r.decision !== d ? true : null,
+    onclick(){decide(r.key, d);}}, icon(r.decision === d ? 'check' : DEC[d][2]), r.decision === d ? DEC[d][1] : DEC[d][0]);
+  return el('div', {class: 'actionbar', role: 'toolbar', 'aria-label': 'Decision'},
+    btn('approved', ''), btn('later', 'tonal'), btn('reject', 'outlined'), btn('not_applicable', 'text'), btn('applied', 'text'),
+    el('span', {class: 'sep'}),
+    el('span', {class: 'pos', text: i >= 0 ? (i + 1) + ' of ' + vis.length : ''}),
+    el('button', {class: 'icon-btn', 'data-tip': 'Previous (k)', 'aria-label': 'Previous role', disabled: i <= 0 || null, onclick(){move(-1);}}, icon('arrow_back')),
+    el('button', {class: 'icon-btn', 'data-tip': 'Next (j)', 'aria-label': 'Next role', disabled: i < 0 || i >= vis.length - 1 || null, onclick(){move(1);}}, icon('arrow_forward')));
+}
+
+function renderPane(){
+  const pane = $('pane'); pane.textContent = '';
+  const r = byKey[selected];
+  if (!r){pane.append(el('div', {class: 'empty', text: 'Select a role in the queue.'})); return;}
+  const L = r.loop || {}, v = VERDICT[r.verdict] || VERDICT.unknown;
+  pane.append(...[actionBar(r),
+    el('div', {class: 'rhead'},
+      el('div', {}, el('h1', {class: 'title-l', text: r.title}), el('div', {class: 'muted', text: r.company + ' · ' + (r.location || 'no location listed')})),
+      el('a', {class: 'btn text', href: r.apply_url, target: '_blank', rel: 'noopener', 'data-tip': 'Open the apply page (o)', onclick(){afterApplyOpen(r);}}, icon('open_in_new'), 'Apply page')),
+    el('div', {class: 'verdictline'}, el('span', {class: 'tag ' + v[1]}, icon(v[2], true), v[0]), el('span', {text: r.verdict_line || 'No recruiter review stored for this role.'})),
+    el('div', {class: 'meta'},
+      el('span', {class: 'stat'}, 'Score ', el('b', {text: fmt(r.combined)})),
+      L.final !== undefined ? el('span', {class: 'stat'}, 'ATS ', el('b', {text: fmt(L.final) + '%'})) : null,
+      r.recruiter ? el('span', {class: 'stat'}, 'Recruiter ', el('b', {text: fmt(r.recruiter)})) : null,
+      payTag(r, true), modeTag(r),
+      el('span', {class: 'tag'}, icon('calendar_today'), 'Posted ' + (r.posted || 'n/a')),
+      el('span', {class: 'tag good'}, icon('verified'), 'Checked ' + r.verified + ' UTC'),
+      ['serpapi', 'both'].includes(r.source) ? el('span', {class: 'tag info', text: r.source === 'both' ? 'Crawl + SerpApi' : 'SerpApi only'}) : null,
+      r.edited ? el('span', {class: 'tag info'}, icon('edit'), 'Edited') : null,
+      r.decision === 'applied' ? el('span', {class: 'tag good'}, icon('send'), 'Applied' + (r.applied_at ? ' on ' + r.applied_at : '')) : null),
+    masterBanner(r),
+    r.lane === 'remote' && r.work_mode !== 'remote' ? el('div', {class: 'banner warn'}, icon('warning'), el('span', {text: 'Listed under remote, but the posting reads as ' +
+      (MODE[r.work_mode] || MODE.unknown)[0].toLowerCase() + ' (' + (r.location || 'no location') + '). This run was validated before work mode was checked; the next run applies the new location rule.'})) : null,
+    pdfBox(r),
+    jobSection(r),
+    r.rec.summary && r.rec.summary !== r.verdict_line ? sec('rec', 'Recruiter view', false, el('p', {style: 'margin:0', text: r.rec.summary})) : null,
+    sec('resume', 'Tailored resume', true, resumeSection(r)),
+    L.final !== undefined ? sec('ats', 'ATS check: ' + fmt(L.final) + '% (target ' + fmt(L.target) + '%)', false,
+      el('p', {class: 'muted', style: 'margin:0', text: (L.status === 'met' ? 'Target met' : L.status === 'ceiling' ? 'Best honest score; the ceiling is ' + fmt(L.ceiling) + '%' :
+        'Below target (ceiling ' + fmt(L.ceiling) + '%)') + '. Rounds: ' + (L.rounds || []).map(x => fmt(x.score) + '%').join(' → ') +
+        (L.kept !== undefined && L.rounds && L.kept !== L.rounds.length - 1 ? '. Kept round ' + (L.kept + 1) + ', the best one.' : '') +
+        (L.stopped ? ' Stopped: ' + L.stopped + '.' : '')}),
+      el('div', {class: 'cols'}, list('Keywords matched', L.matched), masterList(r, L.missing_unsupported), list('Supported but still missing', L.missing_supported))) : null,
+    sec('gap', 'Gap analysis', false, el('div', {class: 'cols'}, list('Matched', r.gap.matched), list('Real gaps', r.gap.gaps), list('Be ready to defend', r.gap.defend))),
+    r.levels_url ? sec('extra', 'Additional information', false, el('p', {class: 'muted', style: 'margin:0'}, 'Pay data for this job family: ',
+      el('a', {href: r.levels_url, target: '_blank', rel: 'noopener'}, 'Check Levels.fyi'), '. Total comp there includes stock and bonus, so it reads higher than a posted base range.')) : null,
+    sec('evidence', 'Validation evidence', false, el('ol', {class: 'gates'}, r.evidence.map(e => el('li', {class: e.status === 'skipped' ? 'skipped' : 'ok'},
+      icon(e.status === 'skipped' ? 'radio_button_unchecked' : 'check_circle', e.status !== 'skipped'),
+      el('span', {}, el('b', {text: 'Gate ' + e.gate + ': '}), e.status === 'skipped' ? 'skipped, ' + e.evidence : (e.evidence || 'passed'))))))].filter(Boolean));
+}
+function jobSection(r){
+  const kw = r.keywords || [], req = kw.filter(k => k.importance === 'required'), pref = kw.filter(k => k.importance !== 'required');
+  const chips = ks => el('div', {class: 'kws'}, ks.map(k => el('span', {class: 'assist ' + (k.supported ? 'yes' : 'no'),
+    title: k.supported ? 'In your master resume' : 'Not in your master resume'}, icon(k.supported ? 'check' : 'close'), k.term)));
+  const have = ks => ks.filter(k => k.supported).length;
+  return el('div', {style: 'display:grid;gap:10px'},
+    req.length ? el('div', {class: 'kwgrp'}, el('span', {class: 'label', text: 'Required: ' + have(req) + ' of ' + req.length + ' in your resume'}), chips(req)) : null,
+    pref.length ? el('div', {class: 'kwgrp'}, el('span', {class: 'label', text: 'Preferred: ' + have(pref) + ' of ' + pref.length + ' in your resume'}), chips(pref)) : null,
+    sec('jd', 'Job description', false, el('pre', {class: 'jd', tabindex: '0', 'aria-label': 'Job description', text: r.description || 'No description was stored for this role.'}),
+      el('a', {href: r.apply_url, target: '_blank', rel: 'noopener'}, 'Open the original posting')));
+}
+function draftBanner(r){
+  const st = drSt(r), ds = r.draft_state || {};
+  const now = el('button', {class: 'btn tonal sm', onclick(){draftNow(r);}}, icon('edit_document'), st === 'failed' ? 'Retry draft' : 'Draft now');
+  if (st === 'drafting' || st === 'queued') return el('div', {class: 'banner good', role: 'status'}, el('span', {class: 'spin', 'aria-hidden': 'true'}),
+    el('span', {text: st === 'queued' ? 'Draft queued; it starts when the current draft finishes.' : 'Drafting the tailored resume (usually 2 to 4 minutes). Keep reviewing; you will get a message.' +
+      (r.decision === 'approved' ? ' The PDF builds right after.' : '')}));
+  if (st === 'failed') return el('div', {class: 'banner bad'}, icon('error'), el('span', {style: 'flex:1', text: 'The draft failed: ' + (ds.error || 'unknown error')}), now);
+  if (r.status === 'fail' && (r.findings || []).length){now.lastChild.textContent = 'Retry draft';
+    return el('div', {class: 'banner bad'}, icon('error'), el('span', {style: 'flex:1', text: 'The scheduled draft failed: ' + r.findings[0]}), now);}
+  return el('div', {class: 'banner warn'}, icon('hourglass_empty'), el('span', {style: 'flex:1',
+    text: 'Not drafted yet. To save Claude usage, roles below your pre-draft bar are drafted when you approve them. Approve (a) drafts it and then builds the PDF.'}), now);
+}
+async function draftNow(r){
+  try{const j = await post('/api/draft-now/' + enc(r.key)); r.draft_state = j; render(); startPolling(); snack('Drafting ' + short(r) + '.');}
+  catch(e){snack('Could not start the draft: ' + e.message);}
+}
+function accuracyLine(r){
+  if (!r.markdown) return draftBanner(r);
+  const full = el('button', {class: 'linkbtn', async onclick(e){const b = e.currentTarget; b.disabled = true; b.textContent = 'Checking…';
+    try{updateRole(await post('/api/draft/' + enc(r.key) + '/recheck')); snack('Full accuracy check finished.');}
+    catch(err){snack('Full check failed: ' + err.message);} render();}}, 'Run full check');
+  const n = (r.findings || []).length;
+  const parts = r.status === 'pass' ? [el('span', {class: 'ok'}, icon('check_circle', true)), 'Accuracy: full check passed']
+    : r.status === 'clean' ? [el('span', {class: 'ok'}, icon('check')), 'Accuracy: quick check passed', '·', full]
+    : r.status === 'flagged' ? [el('span', {class: 'wa'}, icon('warning', true)), 'Accuracy: quick check found ' + n + ' issue' + (n === 1 ? '' : 's'), '·', full]
+    : r.status === 'fail' ? [el('span', {class: 'no'}, icon('error', true)), 'Accuracy: ' + n + ' issue' + (n === 1 ? '' : 's') + ' to fix before a PDF', '·', full]
+    : [el('span', {class: 'wa'}, icon('help')), 'Accuracy: not checked', '·', full];
+  const box = el('div', {style: 'display:grid;gap:6px'}, el('div', {class: 'accline'}, parts));
+  if (['fail', 'flagged'].includes(r.status) && n) box.append(el('ul', {class: 'muted', style: 'margin:0;padding-left:22px;font-size:13px'}, r.findings.map(f => el('li', {text: f}))));
+  return box;
+}
+function paper(html){
+  const f = el('iframe', {title: 'Resume preview in the PDF layout', sandbox: 'allow-same-origin'});
+  f.srcdoc = html.replace('</head>', '<style>body{padding:36px 44px;max-width:8.5in;margin:0 auto}</style></head>');
+  f.addEventListener('load', () => {try{f.style.height = (f.contentDocument.documentElement.scrollHeight + 8) + 'px';}catch(e){}});
+  return el('div', {class: 'canvas'}, el('div', {class: 'paper'}, f));
+}
+function updateRole(nr){Object.assign(byKey[nr.key], nr);}
+let editView = 'edit';
+function startEdit(){const r = byKey[selected]; if (!r || !r.markdown) return; editing = true; editView = 'edit'; renderPane();
+  const ta = document.querySelector('.editor textarea'); if (ta){ta.focus(); ta.setSelectionRange(0, 0); ta.scrollTop = 0;}}
+let resumeView = session.get('resumeView', 'changes');
+async function change(r, body, msg){
+  try{updateRole(await post('/api/draft/' + enc(r.key) + '/change', body)); if (msg) snack(msg, null, 3000);}
+  catch(err){snack('Could not save that change: ' + err.message.replace(/^\{"detail":"|"\}$/g, ''));}
+  render();
+}
+function changeCard(r, c){
+  const done = c.accepted && !(c.verify.length && !c.verified);
+  const text = c.diff ? el('div', {class: 'ctext'}, c.diff.map(([op, t]) => op === 'eq' ? t : el(op, {text: t}))) : el('div', {class: 'ctext', text: c.text});
+  const KIND = {reworded: ['info', 'Reworded'], new: [c.part === 'skill' ? 'warn' : 'warn', c.part === 'skill' ? 'Not in master skills' : 'Not from master'], same: ['', 'From master']};
+  const card = el('div', {class: 'chg' + (done ? ' done' : ''), 'data-id': c.id},
+    el('div', {class: 'ctop'}, el('span', {class: 'tag ' + KIND[c.kind][0], text: KIND[c.kind][1]}),
+      c.part === 'header' ? el('span', {class: 'label muted', text: 'role line, shown for information'}) : null,
+      c.accepted ? el('span', {class: 'tag good'}, icon('check'), 'Accepted') : null, el('span', {class: 'sp'}),
+      c.kind !== 'same' ? el('button', {class: 'icon-btn', 'data-tip': c.accepted ? 'Undo accept' : 'Accept', 'aria-label': c.accepted ? 'Undo accept' : 'Accept change',
+        onclick(){change(r, {action: c.accepted ? 'unaccept' : 'accept', id: c.id});}}, icon(c.accepted ? 'undo' : 'check')) : null,
+      c.can_reject && c.kind !== 'same' ? el('button', {class: 'icon-btn', 'data-tip': c.reject_label, 'aria-label': c.reject_label,
+        onclick(){change(r, {action: 'reject', id: c.id}, c.reject_label.startsWith('Restore') ? 'Master wording restored.' : 'Removed.');}}, icon('close')) : null,
+      el('button', {class: 'icon-btn', 'data-tip': 'Edit this line', 'aria-label': 'Edit this line', onclick(){
+        const ta = el('textarea', {'aria-label': 'Edit line'}); ta.value = c.text;
+        const save = () => change(r, {action: 'edit', id: c.id, text: ta.value}, 'Saved.');
+        ta.addEventListener('keydown', e => {if ((e.metaKey || e.ctrlKey) && e.key === 's'){e.preventDefault(); save();} if (e.key === 'Escape'){e.preventDefault(); renderPane();}});
+        text.replaceWith(el('div', {style: 'display:grid;gap:6px'}, ta, el('div', {class: 'restools'},
+          el('button', {class: 'btn sm', onclick: save}, 'Save'), el('button', {class: 'btn text sm', onclick(){renderPane();}}, 'Cancel'),
+          el('span', {class: 'label muted', text: 'Cmd+S saves · Esc cancels'}))));
+        ta.focus();}}, icon('edit'))),
+    text,
+    c.diff ? null : c.master ? el('div', {class: 'label muted', text: 'Master: ' + c.master}) : null,
+    c.verify.length ? el('div', {class: 'verify' + (c.verified ? ' ok' : '')}, icon(c.verified ? 'verified' : 'flag', true),
+      el('span', {style: 'flex:1', text: (c.verified ? 'Verified by you. ' : 'Verify: ') + c.verify.join('; ')}),
+      el('button', {class: 'btn ' + (c.verified ? 'text' : 'tonal') + ' sm', onclick(){change(r, {action: c.verified ? 'unverify' : 'verify', id: c.id});}},
+        c.verified ? 'Undo' : 'I checked, it is true')) : null);
+  return card;
+}
+function changesView(r){
+  const rv = r.review || {sections: [], counts: {}}, ct = rv.counts || {};
+  const box = el('div', {style: 'display:grid;gap:10px'});
+  box.append(el('div', {class: 'reviewbar'},
+    el('span', {class: 'title-s', text: (ct.changes || 0) + ' change' + (ct.changes === 1 ? '' : 's') + ' from your master'}),
+    el('span', {class: 'muted', text: (ct.to_review || 0) + ' to review · ' + (ct.unchanged || 0) + ' lines unchanged'}),
+    ct.verify ? el('span', {class: 'tag warn'}, icon('flag', true), ct.verify + ' to verify before approving') : null,
+    el('span', {style: 'flex:1'}),
+    ct.to_review ? el('button', {class: 'btn tonal sm', onclick(){change(r, {action: 'accept_all'}, 'All changes accepted.');}}, icon('done_all'), 'Accept all') : null));
+  if (!rv.sections.length) box.append(el('div', {class: 'empty', text: 'No differences from your master resume.'}));
+  rv.sections.forEach(sc => {
+    if (!sc.changes.length && !sc.unused.length) return;
+    box.append(el('div', {class: 'secttl'}, el('span', {class: 'title-s', text: sc.title}),
+      el('span', {class: 'label muted', text: sc.unchanged ? sc.unchanged + ' unchanged' : ''})));
+    sc.changes.forEach(c => box.append(changeCard(r, c)));
+    if (sc.unused.length) box.append(el('details', {class: 'unused'}, el('summary', {class: 'muted', style: 'cursor:pointer', text: 'Not used from your master (' + sc.unused.length + ')'}),
+      el('ul', {style: 'padding-left:18px;margin:6px 0'}, sc.unused.map(u => el('li', {}, u.text, ' ',
+        el('button', {class: 'linkbtn', onclick(){change(r, {action: 'add_back', id: u.id}, 'Added back to the resume.');}}, 'Add back'))))));
+  });
+  return box;
+}
+function resumeSection(r){
+  const box = el('div', {style: 'display:grid;gap:12px'});
+  box.append(accuracyLine(r));
+  if (!r.markdown) return box;
+  if (!editing){
+    const view = (v, label, ic) => el('button', {class: 'chip', 'aria-pressed': String(resumeView === v), onclick(){resumeView = v; session.set('resumeView', v); renderPane();}}, icon(ic), label);
+    box.append(el('div', {class: 'restools'}, view('changes', 'Changes', 'difference'), view('full', 'Full preview', 'description'),
+      el('span', {style: 'flex:1'}),
+      el('button', {class: 'btn outlined sm', 'data-tip': 'Edit the whole resume (e)', onclick: startEdit}, icon('edit'), 'Edit'),
+      r.edited ? el('button', {class: 'btn text sm', async onclick(){
+        if (!await ask('Go back to the AI draft?', 'Your edits, including accepted or rejected changes, are removed. This cannot be undone.', 'Revert')) return;
+        updateRole(await post('/api/draft/' + enc(r.key) + '/revert')); snack('Reverted to the AI draft.'); render();}}, icon('undo'), 'Revert to AI draft') : null,
+      el('span', {class: 'label muted', text: r.template.replace(/_/g, ' ') + ' template'})));
+    box.append(resumeView === 'changes' ? changesView(r) : (r.preview ? paper(r.preview) : null));
+    return box;
+  }
+  const ta = el('textarea', {'aria-label': 'Resume text (Markdown)'}); ta.value = r.markdown;
+  const prev = el('div', {hidden: true});
+  const showPrev = async on => {editView = on ? 'preview' : 'edit'; ta.hidden = on; prev.hidden = !on;
+    tabs.forEach(t => t.setAttribute('aria-pressed', String(t.dataset.v === editView)));
+    if (on){try{const j = await post('/api/preview', {key: r.key, markdown: ta.value}); prev.textContent = ''; prev.append(paper(j.html));}catch(e){}}};
+  const tabs = [['edit', 'Edit', 'edit_note'], ['preview', 'Preview', 'description']].map(([v, label, ic]) =>
+    el('button', {class: 'chip', 'data-v': v, 'aria-pressed': String(v === 'edit'), onclick(){showPrev(v === 'preview');}}, icon(ic), label));
+  const save = async () => {try{updateRole(await post('/api/draft/' + enc(r.key), {markdown: ta.value})); editing = false;
+      snack('Saved.' + (pdfSt(r) === 'ready' || pdfSt(r) === 'outdated' ? ' The PDF is now outdated; rebuild it from the PDF box.' : ''));}
+    catch(err){snack('Could not save: ' + err.message); return;} render();};
+  ta.addEventListener('keydown', e => {if ((e.metaKey || e.ctrlKey) && e.key === 's'){e.preventDefault(); save();}
+    if (e.key === 'Escape'){e.preventDefault(); editing = false; renderPane();}});
+  box.append(el('div', {class: 'restools'}, ...tabs, el('span', {style: 'flex:1'}),
+    el('button', {class: 'btn sm', onclick: save, 'data-tip': 'Save (Cmd+S)'}, icon('save'), 'Save'),
+    el('button', {class: 'btn text sm', onclick(){editing = false; renderPane();}, 'data-tip': 'Cancel (Esc)'}, 'Cancel')),
+    el('div', {class: 'label muted', text: 'Markdown: ## section, ### Company · City, **Title** · dates, - bullet'}),
+    el('div', {class: 'editor'}, ta, prev));
+  return box;
+}
+function pdfBox(r){
+  const st = pdfSt(r), ps = r.pdf_state || {};
+  if (st === 'none' && r.decision !== 'approved') return null;
+  const dl = el('a', {class: 'btn tonal sm', href: '/pdf/' + r.fingerprint}, icon('download'), 'Download PDF');
+  const retry = label => el('button', {class: 'btn outlined sm', onclick(){buildOne(r);}}, icon('refresh'), label);
+  const body = st === 'queued' ? [el('span', {class: 'tag'}, icon('schedule'), 'PDF queued'), el('span', {class: 'muted', text: 'Starts when a build slot is free.'})]
+    : st === 'building' ? [el('span', {class: 'tag info'}, el('span', {class: 'spin', 'aria-hidden': 'true'}), 'Building PDF'), el('span', {class: 'muted', text: 'Re-checking the posting, then rendering. Keep reviewing; you will get a message.'})]
+    : st === 'ready' ? [el('span', {class: 'tag good'}, icon('picture_as_pdf'), 'PDF ready'), dl, applyBtn(r)]
+    : st === 'outdated' ? [el('span', {class: 'tag warn'}, icon('update'), 'PDF outdated: the resume changed after it was built'), retry('Rebuild'), dl]
+    : st === 'failed' ? [el('span', {class: 'tag bad'}, icon('error'), 'PDF failed'), el('span', {text: ps.error || 'The build failed.'}), retry('Retry')]
+    : [el('span', {class: 'muted', text: 'No PDF yet.'}), retry('Build PDF')];
+  if (r.applied_copy) body.push(el('a', {class: 'btn text sm', href: '/pdf/' + r.fingerprint + '/applied'}, icon('inventory_2'), 'The PDF you sent'));
+  return el('div', {class: 'pdfbox', role: 'status'}, body);
+}
+const applyBtn = r => el('a', {class: 'btn text sm', href: r.apply_url, target: '_blank', rel: 'noopener', onclick(){afterApplyOpen(r);}}, icon('open_in_new'), 'Open apply page');
+function afterApplyOpen(r){
+  if (r.decision === 'applied') return;
+  setTimeout(() => snack('Did you apply to ' + short(r) + '?', {label: 'Mark as applied', run(){decide(r.key, 'applied', {toggle: false, advance: false});}}, 20000), 400);
+}
+function masterList(r, items){
+  const q = new Set(r.queued_terms || []);
+  return el('div', {}, el('div', {class: 'title-s', text: 'Not in your master resume'}),
+    el('ul', {}, (items && items.length ? items : []).map(t => el('li', {}, t, ' ',
+      q.has(t) ? el('span', {class: 'mq label'}, icon('check'), 'Queued for master · ', el('button', {class: 'linkbtn', onclick(){queueTerm(r, t, true);}}, 'Undo'))
+        : el('button', {class: 'linkbtn', 'data-tip': 'Queues it for your master resume; nothing changes until you add it there', onclick(){queueTerm(r, t, false);}}, 'I have this → add to master')))),
+    items && items.length ? null : el('p', {class: 'muted', style: 'margin:0', text: 'None'}));
+}
+async function queueTerm(r, term, remove){
+  try{const j = await post('/api/master-queue', {term, key: r.key, remove}); roles.forEach(x => x.queued_terms = j.terms);
+    snack(remove ? 'Removed from the master queue.' : '"' + term + '" queued for your master resume. Review the list in Settings.');}
+  catch(e){snack('Could not save that.');}
+  renderPane();
+}
+
+// ---- background PDF builds: poll while any build is queued or running ----
+let polling = null;
+function startPolling(){if (!polling) polling = setTimeout(poll, 2500);}
+async function poll(){
+  polling = null;
+  let j; try{j = await (await fetch('/api/jobs')).json();}catch(e){polling = setTimeout(poll, 5000); return;}
+  let changed = false;
+  for (const [key, st] of Object.entries(j.states || {})){
+    const r = byKey[key]; if (!r) continue;
+    const was = pdfSt(r);
+    if (JSON.stringify(r.pdf_state) === JSON.stringify(st)) continue;
+    r.pdf_state = st; changed = true;
+    if (['queued', 'building'].includes(was) && st.state === 'ready')
+      snack('PDF ready: ' + short(r), {label: 'Download', run(){location.href = '/pdf/' + r.fingerprint;}, label2: 'Open apply page',
+        run2(){window.open(r.apply_url, '_blank', 'noopener'); afterApplyOpen(r);}}, 15000);
+    else if (['queued', 'building'].includes(was) && st.state === 'failed')
+      snack('PDF failed: ' + short(r) + '. ' + (st.error || ''), {label: 'Retry', run(){buildOne(r);}}, 15000);
+  }
+  for (const [key, st] of Object.entries(j.drafts || {})){
+    const r = byKey[key]; if (!r) continue;
+    const was = drSt(r);
+    if (JSON.stringify(r.draft_state) === JSON.stringify(st)) continue;
+    r.draft_state = st; changed = true;
+    if (['queued', 'drafting'].includes(was) && st.state === 'none'){
+      try{updateRole(await (await fetch('/api/role/' + enc(key))).json());}catch(e){}
+      const v = verifyLeft(r);
+      snack('Resume drafted: ' + short(r) + (v ? '. Clear ' + v + ' verify marker' + (v > 1 ? 's' : '') + ', then build the PDF.' :
+        ['queued', 'building'].includes(pdfSt(r)) ? '. Building the PDF.' : '.'), {label: 'Show', run(){select(key);}}, 12000);
+    } else if (['queued', 'drafting'].includes(was) && st.state === 'failed')
+      snack('Draft failed: ' + short(r) + '. ' + (st.error || ''), {label: 'Retry', run(){draftNow(r);}}, 15000);
+  }
+  if (changed) render();
+  if (j.active) startPolling();
+}
+async function buildOne(r){
+  try{const j = await post('/api/pdfs/' + enc(r.key)); r.pdf_state = {state: j.state, job: j.job}; render(); startPolling();}
+  catch(e){snack('Could not start the build: ' + e.message.replace(/^\{"detail":"|"\}$/g, ''));}
+}
+
+async function select(key, focusRow){
+  if (key === selected && !editing) return;
+  if (editing && !await ask('Discard unsaved edits?', 'Your changes to this resume are not saved.', 'Discard')) return;
+  editing = false; selected = key; store.set('selected', key);
+  document.querySelectorAll('.row').forEach(b => {const on = b.dataset.key === key; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;});
+  renderPane(); toTop(); showRow(focusRow);
+}
+function showRow(focus){const rowEl = document.querySelector('.row[aria-selected=true]'); if (!rowEl) return;
+  rowEl.scrollIntoView({block: 'nearest'}); if (focus) rowEl.focus({preventScroll: true});}
+function toTop(){const pane = $('pane'); const top = pane.getBoundingClientRect().top + scrollY - 72;
+  if (scrollY > top || pane.getBoundingClientRect().top > innerHeight - 120) window.scrollTo({top: Math.max(0, top)});}
+function move(step){const vis = visibleList(); const i = vis.findIndex(r => r.key === selected);
+  const n = vis[i < 0 ? 0 : i + step]; if (n) select(n.key, true);}
+function nextUndecided(order, key){const i = order.indexOf(key);
+  const after = [...order.slice(i + 1), ...order.slice(0, Math.max(i, 0))];
+  return after.find(k => !byKey[k].decision) || order[i + 1] || null;}
+
+async function decide(key, d, opts = {}){
+  const r = byKey[key]; if (!r) return;
+  const toggle = opts.toggle !== false, advance = opts.advance !== false;
+  const prev = r.decision, prevPdf = r.pdf;
+  const v = toggle && prev === d ? '' : d;
+  const order = visibleList().map(x => x.key);
+  if (v === 'approved' && verifyLeft(r)){snack('Clear the ' + verifyLeft(r) + ' verify marker' + (verifyLeft(r) > 1 ? 's' : '') + ' on this resume before approving.'); return;}
+  let res;
+  try{res = await post('/api/decision', {key, decision: v});}
+  catch(e){snack(/409/.test(e.message) || /verify/.test(e.message) ? e.message.replace(/^\{"detail":"|"\}$/g, '') : 'Could not save that decision. Check that the agent is running.'); return;}
+  r.decision = v || null; if ('pdf' in res) r.pdf = !!res.pdf;
+  if (res.pdf_state){r.pdf_state = res.pdf_state; if (['queued', 'building'].includes(res.pdf_state.state)) startPolling();}
+  if (res.draft_state){r.draft_state = res.draft_state; startPolling();}
+  if (v === 'applied') r.applied_at = new Date().toISOString().slice(0, 10);
+  if (v && advance && key === selected){const n = nextUndecided(order, key); if (n) selected = n; store.set('selected', selected);}
+  snack(v ? DEC[v][1] + ': ' + short(r) + (v === 'approved' && res.draft_state ? '. Drafting the resume, then the PDF.' : '') + (v === 'approved' && res.pdf_state ? (['queued', 'building'].includes(res.pdf_state.state) ? '. Building the PDF.' :
+      res.pdf_state.state === 'ready' ? '. PDF already built.' : res.pdf_state.error ? '. ' + res.pdf_state.error : '') : '') : 'Decision cleared: ' + short(r),
+    {label: 'Undo', async run(){try{await post('/api/decision', {key, decision: prev || '', pdf: prevPdf}); r.decision = prev; r.pdf = prevPdf;
+      selected = key; store.set('selected', key); render(true); snack('Undone.', null, 2500);}catch(e){snack('Could not undo.');}}});
+  render(true);
+}
+async function rejectSkips(){
+  const items = roles.filter(r => r.verdict === 'skip' && !r.decision);
+  if (!items.length) return;
+  try{await post('/api/decisions', {items: items.map(r => ({key: r.key, decision: 'reject'}))});}catch(e){snack('Could not reject those roles.'); return;}
+  const before = items.map(r => ({key: r.key, pdf: r.pdf})); items.forEach(r => {r.decision = 'reject'; r.pdf = false;});
+  snack('Rejected ' + items.length + ' role' + (items.length > 1 ? 's' : '') + ' marked Skip', {label: 'Undo', async run(){
+    try{await post('/api/decisions', {items: before.map(b => ({key: b.key, decision: '', pdf: b.pdf}))});
+      before.forEach(b => {byKey[b.key].decision = null; byKey[b.key].pdf = b.pdf;}); render(); snack('Undone.', null, 2500);}catch(e){snack('Could not undo.');}}}, 10000);
+  render(true);
+}
+function shortcuts(){
+  const d = $('dlg'); d.textContent = '';
+  const rows = [['j / ↓', 'Next role'], ['k / ↑', 'Previous role'], ['a', 'Approve'], ['l', 'Later'], ['r', 'Reject'], ['n', 'Not applicable'],
+    ['e', 'Edit the resume'], ['o', 'Open the apply page'], ['/', 'Search'], ['Cmd+S / Esc', 'Save or cancel while editing'], ['?', 'This list']];
+  d.append(el('h2', {text: 'Keyboard shortcuts'}), el('dl', {class: 'keys'}, rows.map(([k, t]) => [el('dt', {}, el('kbd', {text: k})), el('dd', {style: 'margin:0', text: t})])),
+    el('div', {class: 'acts'}, el('button', {class: 'btn', onclick(){d.close();}}, 'Close')));
+  d.onkeydown = null; d.showModal();
+}
+
+let lastSel = null;
+function render(fromDecision){
+  renderProgress(); renderFilters(); renderQueue();
+  if (!editing || selected !== lastSel) renderPane();
+  if (selected !== lastSel){if (lastSel !== null || fromDecision) toTop(); showRow(false);}
+  lastSel = selected;
+}
+
+document.addEventListener('keydown', e => {
+  if ($('dlg').open || typing(e.target) || e.metaKey || e.ctrlKey || e.altKey || editing) return;
+  const k = e.key, r = byKey[selected];
+  if (k === 'j' || k === 'ArrowDown') move(1);
+  else if (k === 'k' || k === 'ArrowUp') move(-1);
+  else if (r && k === 'a') decide(r.key, 'approved', {toggle: false});
+  else if (r && k === 'l') decide(r.key, 'later', {toggle: false});
+  else if (r && k === 'r') decide(r.key, 'reject', {toggle: false});
+  else if (r && k === 'n') decide(r.key, 'not_applicable', {toggle: false});
+  else if (r && k === 'e') startEdit();
+  else if (r && k === 'o'){window.open(r.apply_url, '_blank', 'noopener'); afterApplyOpen(r);}
+  else if (k === '?') shortcuts();
+  else return;
+  e.preventDefault();
+});
+$('q').addEventListener('input', () => render());
+$('q').addEventListener('keydown', e => {if (e.key === 'Escape'){$('q').value = ''; $('q').blur(); render();}});
+$('keysBtn').onclick = shortcuts;
+$('staleBtn').onclick = async () => {try{const q = await post('/api/master/quick-update', {});
+  for (const u of q.updated) await refresh(u.key);
+  snack('Updated ' + q.updated.length + ' resume' + (q.updated.length === 1 ? '' : 's') + '. Their PDFs are now outdated; use Build all approved to rebuild.');}
+  catch(e){snack('Quick update failed.');}};
+window.addEventListener('beforeunload', e => {if (editing){e.preventDefault(); e.returnValue = '';}});
+$('build').addEventListener('click', async () => {
+  try{const j = await post('/api/pdfs');
+    j.keys.forEach(k => {byKey[k].pdf_state = {state: 'queued'};});
+    snack(j.started ? 'Building ' + j.started + ' PDF' + (j.started > 1 ? 's' : '') + '. You will get a message as each one is ready.' : 'Nothing to build.');
+    render(); startPolling();}
+  catch(e){snack('Could not start the PDF builds.');}
+});
+render();
+if (roles.some(r => ['queued', 'building'].includes(pdfSt(r)) || ['queued', 'drafting'].includes(drSt(r)))) startPolling();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,846 @@
+{% extends "base.html.j2" %}
+{% block title %}{{ sections[section][0] }} · Settings · Job Agent{% endblock %}
+{% block styles %}
+.setwrap{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-start}
+.subnav{width:232px;display:grid;gap:2px;align-content:start;position:sticky;top:72px}
+.subnav a,.subnav .soon{display:flex;align-items:center;gap:12px;height:36px;padding:0 12px;border-radius:18px;color:var(--ink);text-decoration:none;font-size:14px}
+.subnav a:hover{background:var(--surface-3)}.subnav a[aria-current=page]{background:var(--primary-container);color:var(--on-primary-container);font-weight:500}
+.subnav a[aria-current=page] .ms{font-variation-settings:"FILL" 1}
+.subnav .soon{color:var(--muted);cursor:default}.subnav .soon .tag{margin-left:auto;height:20px;font-size:11px}
+.subnav .head{font-size:11px;font-weight:500;letter-spacing:.5px;color:var(--muted);text-transform:uppercase;padding:14px 12px 4px}
+.setmain{flex:999 1 560px;min-width:0;display:grid;gap:16px;align-content:start;padding-bottom:96px}
+.pagehead{display:grid;gap:4px}.pagehead p{margin:0;color:var(--muted)}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.ocard{display:grid;gap:10px;align-content:start}.ocard h2{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:500}
+.ocard h2 .ms{color:var(--primary)}.ocard p{margin:0;color:var(--muted)}.facts{display:flex;flex-wrap:wrap;gap:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ichip{display:inline-flex;align-items:center;gap:2px;height:32px;padding:0 4px 0 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:500}
+.ichip button{display:inline-grid;place-items:center;width:24px;height:24px;border:0;border-radius:12px;background:transparent;color:var(--muted);cursor:pointer}
+.ichip button:hover{background:var(--surface-3);color:var(--ink)}.ichip button .ms{font-size:16px}
+.ichip.new{border-color:var(--primary);background:var(--secondary-container)}
+.addin{height:32px;border:1px dashed var(--line);border-radius:8px;padding:0 10px;font:inherit;font-size:13px;width:200px;background:transparent;color:var(--ink)}
+.addin:focus{outline:2px solid var(--primary);outline-offset:-1px;border-style:solid}
+.sec{display:grid;gap:12px}.sec h2{font-size:16px;font-weight:500}.sec .hint{margin:0;color:var(--muted);font-size:13px}
+.fieldrow{display:flex;flex-wrap:wrap;gap:16px;align-items:end}
+.savebar{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 20px;border-radius:28px;
+  background:var(--surface);box-shadow:var(--e3)}
+.savebar[hidden]{display:none}
+.sw{position:relative;width:52px;height:32px;border-radius:16px;border:2px solid var(--muted);background:var(--surface-3);cursor:pointer;flex:none;padding:0}
+.sw::after{content:"";position:absolute;top:6px;left:6px;width:16px;height:16px;border-radius:8px;background:var(--muted);transition:all var(--t)}
+.sw[aria-checked=true]{background:var(--primary);border-color:var(--primary)}.sw[aria-checked=true]::after{left:26px;top:4px;width:24px;height:24px;border-radius:12px;background:var(--on-primary)}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill-search{display:flex;align-items:center;gap:6px;height:40px;padding:0 14px;border:1px solid var(--line);border-radius:20px;background:var(--surface);min-width:240px}
+.pill-search input{border:0;outline:none;font:inherit;flex:1;background:transparent;color:var(--ink)}
+.cowrap{max-height:560px;overflow:auto;border-radius:var(--r-sm)}
+.cowrap tr.off td{color:var(--muted)}.cowrap td input[type=checkbox]{width:18px;height:18px;margin:0;cursor:pointer;accent-color:var(--primary)}
+.syn{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:6px;background:var(--surface-3);color:var(--ink);font-size:12px}
+.yes{color:var(--good)}.no{color:var(--warn-ink)}
+.queue{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;background:var(--warn-container);color:var(--warn-ink);flex-wrap:wrap}
+.sheet{position:fixed;top:64px;right:0;bottom:0;width:min(420px,100vw);z-index:45;background:var(--surface);box-shadow:var(--e3);border-radius:16px 0 0 16px;padding:24px;
+  display:grid;gap:16px;align-content:start;overflow:auto}
+.sheet[hidden]{display:none}
+.field select{font:inherit;font-size:16px;height:48px;padding:0 12px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--ink)}
+.field.wide input{width:100%;box-sizing:border-box}
+.info{display:flex;gap:10px;padding:12px 14px;border-radius:8px;background:var(--surface-2);font-size:13px;line-height:19px}.info .ms{color:var(--primary)}
+.qrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) 40px;gap:8px;align-items:center}
+.qrow input{font:inherit;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--ink);min-width:0}
+.diff{background:var(--surface);border:1px solid var(--line-soft);border-radius:8px;padding:8px 0;font:12.5px/20px "Roboto Mono",ui-monospace,Menlo,monospace;max-height:280px;overflow:auto}
+.diff div{padding:0 12px;white-space:pre-wrap;word-break:break-word}.diff .add{background:var(--good-container);color:var(--good-ink)}
+.diff .del{background:var(--bad-container);color:var(--bad-ink);text-decoration:line-through}.diff .ctx,.diff .gap{color:var(--muted)}
+.chk{display:flex;gap:10px;align-items:flex-start}.chk .ok{color:var(--good)}.chk .warn{color:var(--warn-ink)}.chk .info{color:var(--primary)}
+.st{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:500}
+.st.active{background:var(--good-container);color:var(--good-ink)}.st.in_progress{background:var(--secondary-container);color:var(--on-secondary-container)}.st.lapsed{background:var(--surface-3);color:var(--muted)}
+.linkbtn{border:0;background:none;color:var(--primary);font:inherit;font-weight:500;cursor:pointer;padding:0}.linkbtn:hover{text-decoration:underline}
+.seg3{display:flex;border:1px solid var(--muted);border-radius:20px;overflow:hidden;height:40px}
+.seg3 button{flex:1;border:0;border-right:1px solid var(--muted);background:var(--surface);font:500 14px Roboto,system-ui,sans-serif;color:var(--ink);cursor:pointer}
+.seg3 button:last-child{border-right:0}.seg3 button[aria-pressed=true]{background:var(--secondary-container);color:var(--on-secondary-container)}
+.rowed{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start}
+.rowed textarea,.rowed input{width:100%;box-sizing:border-box;font:inherit;font-size:14px;line-height:21px;padding:8px 12px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--ink);resize:vertical}
+.fam{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:10px 16px;border:0;border-bottom:1px solid var(--line-soft);background:var(--surface);font:14px Roboto,system-ui,sans-serif;color:var(--ink);text-align:left;cursor:pointer}
+.fam:hover{background:var(--surface-1)}.fam[aria-current=true]{background:var(--primary-container);color:var(--on-primary-container);font-weight:500}.fam .cnt{margin-left:auto;font-size:12px;color:var(--muted);font-weight:400}
+.where{font-size:12px;color:var(--muted)}.bl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:start}
+.bl textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;line-height:21px;padding:8px 12px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--ink);resize:vertical}
+.bl .tools{display:flex}.bl .tools .icon-btn{width:32px;height:32px}.lineinp{width:100%;box-sizing:border-box;font:inherit;font-weight:500;height:36px;padding:0 10px;border:1px dashed var(--line);border-radius:4px;background:transparent;color:var(--ink)}
+details.role{border-top:1px solid var(--line-soft);padding-top:10px}details.role>summary{cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:500;list-style:none}
+details.role>summary::-webkit-details-marker{display:none}details.role>summary .ms{color:var(--muted);transition:transform var(--t)}details.role[open]>summary .ms{transform:rotate(90deg)}
+.figrow{display:grid;grid-template-columns:160px minmax(0,1fr) auto;gap:8px;align-items:center}
+.figrow input{font:inherit;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--ink);min-width:0}
+@media (max-width:900px){.subnav{position:static;width:100%;display:flex;flex-wrap:wrap}.subnav .head{width:100%}.sheet{top:0;border-radius:0}}
+{% endblock %}
+
+{% block content %}
+<div class="setwrap">
+  <nav class="subnav" aria-label="Settings sections">
+    <a href="/settings"{% if section == 'overview' %} aria-current="page"{% endif %}><span class="ms" aria-hidden="true">home</span>Overview</a>
+    <div class="head">Search</div>
+    {% for key in ['roles', 'titles', 'locations', 'filters'] %}<a href="/settings/{{ key }}"{% if section == key %} aria-current="page"{% endif %}><span class="ms" aria-hidden="true">{{ sections[key][1] }}</span>{{ sections[key][0] }}</a>{% endfor %}
+    <div class="head">Sources</div>
+    {% for key in ['companies', 'google-jobs'] %}<a href="/settings/{{ key }}"{% if section == key %} aria-current="page"{% endif %}><span class="ms" aria-hidden="true">{{ sections[key][1] }}</span>{{ sections[key][0] }}</a>{% endfor %}
+    <div class="head">Master resume</div>
+    {% for key in ['experience', 'certifications', 'skills', 'education', 'figures', 'gaps'] %}<a href="/settings/{{ key }}"{% if section == key %} aria-current="page"{% endif %}><span class="ms" aria-hidden="true">{{ sections[key][1] }}</span>{{ sections[key][0] }}</a>{% endfor %}
+    <div class="head">Matching</div>
+    <a href="/settings/keywords"{% if section == 'keywords' %} aria-current="page"{% endif %}><span class="ms" aria-hidden="true">sell</span>ATS keywords</a>
+    <div class="head">Publish</div>
+    <a href="/settings/linkedin"{% if section == 'linkedin' %} aria-current="page"{% endif %}><span class="ms" aria-hidden="true">share</span>LinkedIn</a>
+    <div class="head">System</div>
+    <a href="/settings/advanced"{% if section == 'advanced' %} aria-current="page"{% endif %}><span class="ms" aria-hidden="true">settings</span>Advanced</a>
+    <a href="/settings/versions"{% if section == 'versions' %} aria-current="page"{% endif %}><span class="ms" aria-hidden="true">history</span>Versions</a>
+  </nav>
+
+  <div class="setmain">
+  {% if custom.get(section) %}<div class="toolbar" style="justify-content:flex-end;margin-bottom:-8px"><span class="tag info" title="This page's values are saved in data/settings.yaml and win over config.yaml"><span class="ms" aria-hidden="true">edit</span>Changed here</span>
+    <button class="btn text sm" type="button" id="resetBtn">Reset to default</button></div>{% endif %}
+  {% if section == 'overview' %}
+    <div class="pagehead"><h1 class="title-l">Settings</h1><p>Everything the agent uses, in one place. Changes apply to the next run.</p></div>
+    <div class="grid3">
+      <section class="card ocard"><h2><span class="ms" aria-hidden="true">badge</span>Role families &amp; titles</h2><p>What you search for and how you are pitched, per role family; plus the words that rule a title out.</p>
+        <div class="facts"><span class="tag">{{ data.titles }} titles</span><span class="tag">{{ data.exclude }} excluded words</span></div><div style="display:flex;gap:4px"><a class="btn text" href="/settings/roles">Role families</a><a class="btn text" href="/settings/titles">Job titles</a></div></section>
+      <section class="card ocard"><h2><span class="ms" aria-hidden="true">location_on</span>Locations &amp; filters</h2><p>Where you will work and the hard limits a role must pass.</p>
+        <div class="facts"><span class="tag">{{ data.lanes }} lists · {{ data.places }} places</span><span class="tag">${{ '{:,}'.format(data.filters.min_base_pay or 0) }} minimum</span><span class="tag">{{ data.filters.max_age_days }} days max age</span><span class="tag">Pre-draft at {{ data.draft_min }}</span></div>
+        <div style="display:flex;gap:4px"><a class="btn text" href="/settings/locations">Locations</a><a class="btn text" href="/settings/filters">Filters</a></div></section>
+      <section class="card ocard"><h2><span class="ms" aria-hidden="true">domain</span>Sources</h2><p>Companies crawled each run, and Google Jobs searches.</p>
+        <div class="facts"><span class="tag">{{ data.companies }} companies</span><span class="tag">{{ data.paused }} paused</span><span class="tag{{ ' warn' if data.serp_paused }}">{{ data.queries }} Google Jobs searches{{ ', paused' if data.serp_paused }}</span></div>
+        <div style="display:flex;gap:4px"><a class="btn text" href="/settings/companies">Companies</a><a class="btn text" href="/settings/google-jobs">Google Jobs</a></div></section>
+      <section class="card ocard"><h2><span class="ms" aria-hidden="true">sell</span>ATS keywords</h2><p>The words recruiters' systems look for, with synonyms.</p>
+        <div class="facts"><span class="tag">{{ data.terms }} keywords</span>{% if data.queued %}<span class="tag warn">{{ data.queued }} waiting from "I have this"</span>{% endif %}</div><a class="btn text" href="/settings/keywords" style="justify-self:start">Open<span class="ms" aria-hidden="true">arrow_forward</span></a></section>
+      <section class="card ocard"><h2><span class="ms" aria-hidden="true">description</span>Master resume</h2><p>The only source of facts for every tailored resume. Every save is reviewed first and kept as a version you can restore.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:4px"><a class="btn text" href="/settings/experience">Experience</a><a class="btn text" href="/settings/certifications">Certifications</a><a class="btn text" href="/settings/skills">Skills</a><a class="btn text" href="/settings/education">Education</a><a class="btn text" href="/settings/figures">Key figures</a><a class="btn text" href="/settings/gaps">Known gaps</a></div></section>
+    </div>
+    <section class="card" style="display:grid;gap:8px">
+      <div style="display:flex;align-items:center;gap:10px"><span class="ms muted" aria-hidden="true">history</span><h2 class="title-m">Recent changes</h2><a class="btn text" href="/settings/versions" style="margin-left:auto">All versions</a></div>
+      {% if history %}<table class="data"><tbody>{% for h in history %}<tr><td class="muted" style="width:170px">{{ h.ts[:16].replace('T', ' ') }} UTC</td><td>{{ h.summary }}</td></tr>{% endfor %}</tbody></table>
+      {% else %}<p class="muted" style="margin:0">No changes saved on this page yet.</p>{% endif %}
+    </section>
+
+  {% elif section == 'titles' %}
+    <div class="pagehead"><h1 class="title-l">Job titles</h1><p>A posting is kept only when its title contains one of your titles and none of the excluded words. Press Enter to add.</p></div>
+    <section class="card sec"><h2>Titles to search for</h2><p class="hint">Matched as whole words inside the posting title, so "solutions architect" also finds "Senior Solutions Architect, Billing".</p><div class="chips" id="titles"></div></section>
+    <section class="card sec"><h2>Words that rule a title out</h2><p class="hint">Any of these anywhere in the title, including inside parentheses, drops the posting before any Claude usage.</p><div class="chips" id="exclude"></div></section>
+    <section class="card sec"><h2>Narrow broad titles</h2><p class="hint">A broad title only counts when the posting title also has one of these words. Example: "product manager" needs a domain word like billing or payments.</p><div id="qual" style="display:grid;gap:14px"></div>
+      <div class="toolbar"><select id="qualPick" aria-label="Title to narrow" class="addin" style="width:auto;border-style:solid"></select><button class="btn outlined sm" type="button" id="qualAdd"><span class="ms" aria-hidden="true">add</span>Narrow this title</button></div></section>
+
+  {% elif section == 'locations' %}
+    <div class="pagehead"><h1 class="title-l">Locations</h1><p>Each list is a lane on the Review page with its own number of roles. Places are matched against the posting location text.</p></div>
+    <div id="lanes" style="display:grid;gap:16px"></div>
+
+  {% elif section == 'filters' %}
+    <div class="pagehead"><h1 class="title-l">Filters</h1><p>Hard limits every role must pass, and when resumes are drafted.</p></div>
+    <section class="card sec"><h2>Hard filters</h2>
+      <div class="fieldrow">
+        <label class="field">Minimum base pay ($)<input id="min_base_pay" inputmode="numeric"></label>
+        <label class="field">Max posting age (days)<input id="max_age_days" inputmode="numeric"></label>
+        <label class="field">Max travel (%)<input id="max_travel_percent" inputmode="numeric"></label>
+      </div><p class="hint">A posted range whose top is under the minimum is dropped; ranges that only partly meet it stay, with a pay badge.</p></section>
+    <section class="card sec"><h2>Drafting</h2>
+      <div class="fieldrow"><label class="field">Pre-draft at score<input id="draft_min_score" inputmode="numeric"></label></div>
+      <p class="hint">Only roles the recruiter marks Send with at least this score are drafted ahead of time; the rest are drafted when you approve them. Fit floor ({{ data.fit_floor }}%) and ATS target ({{ data.ats_target }}%) move to Advanced later.</p></section>
+
+  {% elif section == 'companies' %}
+    <div class="pagehead"><h1 class="title-l">Companies</h1><p>Untick a company to pause it; it stays here and you can turn it back on any time. "This run" counts the latest run only; "(all runs)" adds up every run. A good fit is a keyword fit of {{ '%.0f' % data.fit_floor }}% or more.</p></div>
+    <div class="toolbar">
+      <label class="pill-search"><span class="ms muted" aria-hidden="true">search</span><input type="search" id="coq" placeholder="Find a company" aria-label="Find a company"></label>
+      <button class="btn outlined sm" type="button" id="coAll">Select all</button><button class="btn outlined sm" type="button" id="coNone">Select none</button>
+      <span class="muted" id="coCount" aria-live="polite"></span><span style="flex:1"></span>
+      <button class="btn" type="button" id="addCo"><span class="ms" aria-hidden="true">add</span>Add company</button>
+    </div>
+    <section class="card" style="padding:0;overflow:hidden"><div class="cowrap">
+      <table class="data"><thead><tr><th>Search</th><th>Company</th><th>Job site</th><th class="num">This run: found</th><th class="num">This run: good fits</th><th class="num">This run: shortlisted</th><th class="num">Found (all runs)</th><th class="num">Good fits (all runs)</th><th class="num">Shortlisted (all runs)</th><th></th></tr></thead><tbody>
+        {% for c in data.rows %}<tr data-name="{{ c.name | lower }}"{% if c.paused %} class="off"{% endif %}>
+          <td><input type="checkbox" name="co" value="{{ c.name }}"{% if not c.paused %} checked{% endif %} aria-label="Search {{ c.name }} in the next run"></td>
+          <td>{{ c.name }}{% if c.added %} <span class="tag info">Added here</span>{% endif %}</td><td class="muted">{{ c.type }}</td><td class="num">{{ c.run_stored }}</td><td class="num">{{ c.run_good }}</td><td class="num">{{ c.run_shortlisted }}</td>
+          <td class="num">{{ c.stored }}</td><td class="num">{{ c.good }}</td><td class="num">{{ c.shortlisted }}</td>
+          <td>{% if c.added %}<button class="icon-btn" type="button" data-remove="{{ c.name }}" aria-label="Remove {{ c.name }}" data-tip="Remove"><span class="ms" aria-hidden="true">delete</span></button>{% endif %}</td></tr>{% endfor %}
+      </tbody></table></div></section>
+    <aside class="sheet" id="sheet" hidden aria-label="Add company">
+      <div style="display:flex;align-items:center"><h2 class="title-l" style="flex:1">Add company</h2><button class="icon-btn" type="button" id="sheetClose" aria-label="Close"><span class="ms" aria-hidden="true">close</span></button></div>
+      <label class="field wide">Careers page link<input id="coUrl" placeholder="Paste a job or careers link"></label>
+      <div class="muted" style="font-size:13px;margin-top:-8px" id="coDetect">Works with Greenhouse, Lever, Ashby, Workday and SmartRecruiters. The fields below fill in from the link.</div>
+      <label class="field wide">Company name<input id="coName"></label>
+      <label class="field">Job site<select id="coType">{% for t in data.types %}<option value="{{ t }}">{{ t | title }}</option>{% endfor %}</select></label>
+      <div id="coFields" style="display:grid;gap:12px"></div>
+      <div class="info"><span class="ms" aria-hidden="true">info</span><span>Test lists the company's open jobs once (no Claude usage) so you see how many match your titles before adding it.</span></div>
+      <div id="coTest" class="muted" style="font-size:13px" aria-live="polite"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn text" type="button" id="coTestBtn">Test</button><button class="btn" type="button" id="coSave">Add</button></div>
+    </aside>
+
+  {% elif section == 'google-jobs' %}
+    <div class="pagehead"><h1 class="title-l">Google Jobs (SerpApi)</h1><p>Searches run each discover; results are only used when they link to a job site the agent can read. Free plan: 250 searches a month.</p></div>
+    {% if data.streak and not data.paused %}<div class="banner warn"><span class="ms" aria-hidden="true">warning</span><span>SerpApi produced no usable roles in the last 3 runs. Pause it?</span></div>{% endif %}
+    {% if not data.key_set %}<div class="banner warn"><span class="ms" aria-hidden="true">key_off</span><span>No SERPAPI_KEY in .env, so these searches do not run.</span></div>{% endif %}
+    <section class="card sec"><div style="display:flex;align-items:center;gap:12px"><h2 style="flex:1">Searches</h2><span class="muted" id="serpState"></span>
+      <button class="sw" type="button" role="switch" id="serpOn" aria-label="Run Google Jobs searches"></button></div>
+      <div id="queries" style="display:grid;gap:8px"></div>
+      <div><button class="btn outlined sm" type="button" id="qAdd"><span class="ms" aria-hidden="true">add</span>Add search</button></div></section>
+    <section class="card sec"><h2>Recent runs</h2>
+      {% if data.runs %}<table class="data"><thead><tr><th>Run</th><th>Date</th><th class="num">Results</th><th class="num">On a readable job site</th><th class="num">New roles</th></tr></thead><tbody>
+      {% for r in data.runs %}<tr><td>{{ r.id }}</td><td>{{ r.date }}</td><td class="num">{{ r.results }}</td><td class="num">{{ r.readable }}</td><td class="num">{{ r.new }}{% if r.paused %} <span class="tag">paused</span>{% endif %}</td></tr>{% endfor %}
+      </tbody></table>{% else %}<p class="hint">No runs recorded yet.</p>{% endif %}</section>
+
+  {% elif section == 'keywords' %}
+    <div class="pagehead"><h1 class="title-l">ATS keywords</h1><p>The vocabulary used to score how well a job matches you. Synonyms count as the same skill; domain terms feed the domain score. Changes apply to the next run and never touch your master resume.</p></div>
+    {% if data.queue %}<div class="queue"><span class="ms fill" aria-hidden="true">inbox</span><span style="flex:1;min-width:260px"><b>{{ data.queue | length }} waiting</b> from "I have this": {% for q in data.queue %}<b>{{ q.term }}</b>{% if q.company %} ({{ q.company }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}. Add them as keywords here; adding them to your master resume comes with the master resume screens.</span>
+      <button class="btn text sm" type="button" id="qAll">Add all as keywords</button></div>{% endif %}
+    <div class="toolbar">
+      <label class="pill-search"><span class="ms muted" aria-hidden="true">search</span><input type="search" id="kq" placeholder="Find a keyword or synonym" aria-label="Find a keyword"></label>
+      <span id="kchips" class="chips"></span><span style="flex:1"></span>
+      <button class="btn" type="button" id="kAdd"><span class="ms" aria-hidden="true">add</span>Add keyword</button>
+    </div>
+    <section class="card" style="padding:0;overflow:hidden"><table class="data" id="ktable"><thead><tr><th style="width:22%">Keyword</th><th>Synonyms</th><th style="width:90px">Domain</th><th style="width:140px">In your master</th><th style="width:96px"></th></tr></thead><tbody></tbody></table>
+      <div class="muted" style="padding:12px 16px;font-size:13px" id="kfoot"></div></section>
+
+  {% elif section == 'linkedin' %}
+    <div class="pagehead"><h1 class="title-l">LinkedIn</h1><p>Your master resume is the source; LinkedIn is a copy you keep up to date by hand (LinkedIn does not let apps edit profiles). Copy each section below; items you have not copied yet, or that changed in your master since, are marked.</p></div>
+    <div id="mroot" style="display:grid;gap:16px"></div>
+    <section class="card sec" aria-labelledby="driftTitle">
+      <h2 id="driftTitle">Check LinkedIn against your master</h2>
+      <p class="hint">On LinkedIn: Me › Settings &amp; Privacy › Data privacy › Get a copy of your data › "Download larger data archive" (or pick Positions, Skills, Certifications, Courses and Profile). LinkedIn emails you a zip; upload it here. Only your headline, about, positions, skills, certifications and courses are read; nothing else in the zip is kept.</p>
+      <div class="toolbar"><label class="btn outlined" style="cursor:pointer"><span class="ms" aria-hidden="true">upload_file</span>Upload LinkedIn zip<input type="file" id="liFile" accept=".zip,.csv" hidden></label>
+        <span class="muted" id="liStatus">{% if data.import %}Last checked {{ data.import.at[:16].replace('T', ' ') }} UTC{% else %}Not checked yet{% endif %}</span></div>
+      <div id="drift" style="display:grid;gap:14px"></div>
+    </section>
+  {% elif section == 'advanced' %}
+    <div class="pagehead"><h1 class="title-l">Advanced</h1><p>How roles are scored and drafted, which Claude model does each job, PDF templates and the Monday email. Defaults live in config.yaml; changes here win and apply to the next run.</p></div>
+    <div id="mroot" style="display:grid;gap:16px"></div>
+  {% elif section == 'roles' %}
+    <div class="pagehead"><h1 class="title-l">Role families</h1><p>Each family keeps together what the agent searches for and how your resume is pitched for it. The headline, summary and "what to lead with" are saved to your master resume (with a version); the search titles to your settings.</p></div>
+    {% if data.guessed %}<div class="banner warn"><span class="ms" aria-hidden="true">auto_fix_high</span><span>Your search titles were matched to families by name. Check them, move any that are wrong, then save.</span></div>{% endif %}
+    <div id="mroot" style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start"></div>
+  {% elif section in ['certifications', 'skills', 'education', 'figures', 'gaps', 'experience'] %}
+    <div class="pagehead"><div class="label muted">Master resume</div><h1 class="title-l">{{ sections[section][0] }}</h1>
+      <p>{{ {'certifications': 'Certifications you earned and courses you completed. Active ones appear on tailored resumes: certifications first, then courses, labeled as courses (a one page resume keeps only courses relevant to the job). In progress and lapsed ones never appear, but the agent knows about them.',
+             'skills': 'The skills index the agent picks from. Each category becomes a line like "Payments: ACH • Payment gateway integration" on a resume.',
+             'education': 'Degrees as they should read on a resume, and the languages you speak.',
+             'figures': 'Verified numbers the agent may use. A figure that is not here is flagged on any resume that uses it.',
+             'gaps': 'What you do not have. Used only for the honest gap analysis; never written on a resume.',
+             'experience': 'Every bullet the agent may use, per role. A tailored resume picks and rephrases from these; it never adds facts that are not here. Open a role to edit it.'}[section] }}</p></div>
+    {% if not data.found %}<div class="banner bad"><span class="ms" aria-hidden="true">error</span><span>The master resume file was not found.</span></div>{% endif %}
+    <div id="mroot" style="display:grid;gap:16px"></div>
+    {% if section == 'certifications' %}
+    <aside class="sheet" id="csheet" hidden aria-label="Certification or course">
+      <div style="display:flex;align-items:center"><h2 class="title-l" style="flex:1" id="csTitle">Add certification or course</h2><button class="icon-btn" type="button" id="csClose" aria-label="Close"><span class="ms" aria-hidden="true">close</span></button></div>
+      <div style="display:grid;gap:8px"><span class="label muted">Type</span><div class="seg3" role="group" aria-label="Type" id="csKind">
+        <button type="button" data-v="certification"><span class="ms" aria-hidden="true" style="font-size:18px;vertical-align:-4px">workspace_premium</span> Certification</button><button type="button" data-v="course"><span class="ms" aria-hidden="true" style="font-size:18px;vertical-align:-4px">school</span> Course</button></div>
+        <span class="label muted" id="csKindInfo"></span></div>
+      <label class="field wide">Name<input id="csName"></label>
+      <label class="field wide"><span id="csIssuerLabel">Issuer</span><input id="csIssuer" placeholder="For example Amazon Web Services"></label>
+      <div class="fieldrow"><label class="field"><span id="csMonthLabel">Month earned</span><select id="csMonth"><option value="">None</option>{% for m in ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] %}<option>{{ m }}</option>{% endfor %}</select></label>
+        <label class="field">Year<input id="csYear" inputmode="numeric" placeholder="YYYY" style="width:110px"></label></div>
+      <div style="display:grid;gap:8px"><span class="label muted">Status</span><div class="seg3" role="group" aria-label="Status" id="csStatus">
+        <button type="button" data-v="active">Active</button><button type="button" data-v="in_progress">In progress</button><button type="button" data-v="lapsed">Lapsed</button></div></div>
+      <div class="info"><span class="ms" aria-hidden="true">info</span><span id="csInfo"></span></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn text" type="button" id="csCancel">Cancel</button><button class="btn" type="button" id="csDone">Done</button></div>
+    </aside>
+    {% endif %}
+
+  {% elif section == 'versions' %}
+    <div class="pagehead"><h1 class="title-l">Versions</h1><p>Every save of your master resume and of the Settings pages. Restore puts an older version back as a new save, so nothing is lost.</p></div>
+    <h2 class="title-m">Master resume</h2>
+    <section class="card" style="padding:0;overflow:hidden">
+      {% if data.master %}<table class="data"><thead><tr><th style="width:70px">Version</th><th style="width:180px">Saved</th><th>What changed</th><th style="width:190px"></th></tr></thead><tbody>
+      {% for v in data.master %}<tr><td>v{{ v.id }}{% if loop.first %} <span class="tag good">current</span>{% endif %}</td><td>{{ v.ts[:16].replace('T', ' ') }} UTC</td><td>{{ v.note }}</td>
+        <td>{% if v.file %}<button class="btn text sm" type="button" data-mview="{{ v.id }}">View</button>{% if not loop.first %}<button class="btn text sm" type="button" data-mrestore="{{ v.id }}">Restore</button>{% endif %}{% else %}<span class="muted label">no copy</span>{% endif %}</td></tr>{% endfor %}
+      </tbody></table>{% else %}<p class="muted" style="padding:16px;margin:0">No master resume found.</p>{% endif %}
+    </section>
+    <h2 class="title-m">Settings</h2>
+    <section class="card" style="padding:0;overflow:hidden">
+      {% if history %}<table class="data"><thead><tr><th style="width:180px">Saved</th><th style="width:130px">Area</th><th>What changed</th><th style="width:150px"></th></tr></thead><tbody>
+      {% for h in history %}<tr><td>{{ h.ts[:16].replace('T', ' ') }} UTC</td><td class="muted">{{ h.area | replace('-', ' ') | title }}</td><td>{{ h.summary }}</td>
+        <td><button class="btn text sm" type="button" data-restore="{{ h.id }}" data-label="{{ h.summary }}">Restore before</button></td></tr>{% endfor %}
+      </tbody></table>{% else %}<p class="muted" style="padding:16px;margin:0">No changes saved on the Settings pages yet. Earlier changes from the old page were kept and show here after your first save.</p>{% endif %}
+    </section>
+  {% endif %}
+  </div>
+</div>
+<div class="savebar" id="savebar" hidden role="status"><span class="ms" style="color:var(--primary)" aria-hidden="true">edit_note</span><span id="saveTxt">Unsaved changes</span>
+  <button class="btn text" type="button" id="discard">Discard</button><button class="btn" type="button" id="save">Save</button></div>
+{% endblock %}
+
+{% block scripts %}
+<script id="sdata" type="application/json">{{ data | tojson }}</script>
+<script>
+const SEC = {{ section | tojson }};
+const ORIG = JSON.parse($('sdata').textContent);
+let S = JSON.parse(JSON.stringify(ORIG)), base = JSON.parse(JSON.stringify(ORIG));
+const clone = x => JSON.parse(JSON.stringify(x));
+let saveFn = null, renderFn = () => {};
+function dirty(){return JSON.stringify(S) !== JSON.stringify(base);}
+function touch(){const d = dirty(); $('savebar').hidden = !d;}
+$('discard').onclick = () => {S = clone(base); renderFn(); touch();};
+$('save').onclick = async () => {if (!saveFn) return; const b = $('save'); b.disabled = true;
+  try{await saveFn(); base = clone(S); touch(); snack('Saved. Applies to the next run.', {label: 'See versions', run(){location.href = '/settings/versions';}});}
+  catch(e){snack('Could not save: ' + e.message.replace(/^\{"detail":"|"\}$/g, ''));}
+  b.disabled = false;};
+window.addEventListener('beforeunload', e => {if (dirty()){e.preventDefault(); e.returnValue = '';}});
+document.addEventListener('keydown', e => {if ((e.metaKey || e.ctrlKey) && e.key === 's' && dirty()){e.preventDefault(); $('save').click();}});
+
+/* Chip list editor: chips with a remove button, and an input that adds on Enter or comma. */
+function chipList(arr, onChange, opts = {}){
+  const box = el('div', {class: 'chips'}), seen = new Set(opts.original || []);
+  const draw = () => {box.textContent = '';
+    arr.forEach((v, i) => box.append(el('span', {class: 'ichip' + (opts.original && !seen.has(v) ? ' new' : '')}, v,
+      el('button', {type: 'button', 'aria-label': 'Remove ' + v, onclick(){arr.splice(i, 1); onChange(); draw();}}, icon('close')))));
+    const inp = el('input', {class: 'addin', placeholder: opts.placeholder || 'Add, then Enter', 'aria-label': opts.label || 'Add an item'});
+    inp.addEventListener('keydown', e => {if ((e.key === 'Enter' || e.key === ',') && inp.value.trim()){e.preventDefault();
+      const v = opts.keepCase ? inp.value.trim() : inp.value.trim().toLowerCase();
+      if (!arr.includes(v)){arr.push(v); onChange(); draw(); box.querySelector('.addin').focus();} else inp.value = '';}});
+    box.append(inp);};
+  draw(); return box;
+}
+
+if (SEC === 'titles'){
+  renderFn = () => {
+    $('titles').replaceChildren(chipList(S.target_titles, touch, {original: base.target_titles, placeholder: 'Add a title', label: 'Add a job title'}));
+    $('exclude').replaceChildren(chipList(S.exclude_title_words, touch, {original: base.exclude_title_words, placeholder: 'Add a word', label: 'Add an excluded word'}));
+    const q = $('qual'); q.textContent = '';
+    Object.keys(S.qualified_targets).forEach(t => q.append(el('div', {style: 'display:grid;gap:6px'},
+      el('div', {style: 'display:flex;align-items:center;gap:8px'}, el('b', {text: '"' + t + '"'}), el('span', {class: 'muted', text: 'counts only with one of:'}),
+        el('button', {class: 'btn text sm', type: 'button', style: 'margin-left:auto', onclick(){delete S.qualified_targets[t]; renderFn(); touch();}}, 'Stop narrowing')),
+      chipList(S.qualified_targets[t], touch, {original: (base.qualified_targets[t] || []), placeholder: 'Add a word'}))));
+    const pick = $('qualPick'); pick.textContent = '';
+    S.target_titles.filter(t => !(t in S.qualified_targets)).forEach(t => pick.append(el('option', {value: t, text: t})));
+    $('qualAdd').disabled = !pick.options.length;
+  };
+  $('qualAdd').onclick = () => {const t = $('qualPick').value; if (t){S.qualified_targets[t] = []; renderFn(); touch();}};
+  saveFn = () => post('/api/settings/titles', S);
+}
+
+if (SEC === 'locations'){
+  renderFn = () => {const box = $('lanes'); box.textContent = '';
+    Object.entries(S.lanes).forEach(([k, l]) => {
+      const lbl = el('input', {value: l.label || k, style: 'width:340px;max-width:100%'}); lbl.oninput = () => {l.label = lbl.value; touch();};
+      const size = el('input', {value: l.size ?? '', inputmode: 'numeric'}); size.oninput = () => {l.size = Number(size.value) || 0; touch();};
+      const card = el('section', {class: 'card sec'}, el('h2', {text: l.label || k}),
+        el('div', {class: 'fieldrow'}, el('label', {class: 'field'}, 'List name', lbl), el('label', {class: 'field'}, 'Roles per list', size),
+          'require_hybrid' in l ? el('label', {class: 'field'}, 'Hybrid only', (() => {const sw = el('button', {class: 'sw', type: 'button', role: 'switch', 'aria-checked': String(!!l.require_hybrid), 'aria-label': 'Hybrid only'});
+            sw.onclick = () => {l.require_hybrid = !l.require_hybrid; sw.setAttribute('aria-checked', String(l.require_hybrid)); touch();}; return sw;})()) : null),
+        l.places ? el('div', {style: 'display:grid;gap:6px'}, el('span', {class: 'label muted', text: 'Places'}),
+          chipList(l.places, touch, {original: (base.lanes[k].places || []), placeholder: 'Add a city or town', keepCase: true})) :
+          el('p', {class: 'hint', text: k === 'remote' ? 'Remote roles open to anywhere in the United States (and to Pennsylvania residents).' : ''}),
+        l.states ? el('div', {style: 'display:grid;gap:6px'}, el('span', {class: 'label muted', text: 'Whole states (two letter codes)'}),
+          chipList(l.states, touch, {original: (base.lanes[k].states || []), placeholder: 'Add a state, e.g. NJ', keepCase: true})) : null);
+      box.append(card);});
+  };
+  saveFn = () => post('/api/settings/locations', {lanes: S.lanes});
+}
+
+if (SEC === 'filters'){
+  const ids = ['min_base_pay', 'max_age_days', 'max_travel_percent', 'draft_min_score'];
+  renderFn = () => ids.forEach(id => {$(id).value = S[id] ?? '';});
+  ids.forEach(id => $(id).addEventListener('input', () => {S[id] = $(id).value.trim() === '' ? '' : Number($(id).value) || 0; touch();}));
+  saveFn = () => post('/api/filters', Object.fromEntries(ids.map(id => [id, String(S[id])])));
+}
+
+if (SEC === 'companies'){
+  const boxes = [...document.querySelectorAll('input[name=co]')];
+  S = {paused: boxes.filter(b => !b.checked).map(b => b.value).sort()}; base = clone(S);
+  const count = () => {const on = boxes.filter(b => b.checked).length;
+    $('coCount').textContent = on + ' of ' + boxes.length + ' companies will be searched';
+    boxes.forEach(b => b.closest('tr').classList.toggle('off', !b.checked));
+    S.paused = boxes.filter(b => !b.checked).map(b => b.value).sort(); touch();};
+  renderFn = () => {boxes.forEach(b => b.checked = !S.paused.includes(b.value)); count();};
+  boxes.forEach(b => b.addEventListener('change', count));
+  const shown = () => boxes.filter(b => !b.closest('tr').hidden);
+  $('coq').addEventListener('input', () => {const q = $('coq').value.trim().toLowerCase();
+    boxes.forEach(b => {const tr = b.closest('tr'); tr.hidden = !!q && !tr.dataset.name.includes(q);});});
+  $('coAll').onclick = () => {shown().forEach(b => b.checked = true); count();};
+  $('coNone').onclick = () => {shown().forEach(b => b.checked = false); count();};
+  saveFn = () => post('/api/companies', {paused: S.paused});
+  count(); base = clone(S); touch();
+  document.querySelectorAll('[data-remove]').forEach(b => b.onclick = async () => {
+    if (!await ask('Remove ' + b.dataset.remove + '?', 'It was added on this page. Its past results stay in the database.', 'Remove')) return;
+    try{await post('/api/companies/remove', {name: b.dataset.remove}); location.reload();}catch(e){snack('Could not remove it.');}});
+  // Add company side sheet
+  const FIELDS = {greenhouse: [['slug', 'Board name (boards.greenhouse.io/…)']], lever: [['slug', 'Site name (jobs.lever.co/…)']], ashby: [['slug', 'Board name (jobs.ashbyhq.com/…)']],
+    smartrecruiters: [['company_id', 'Company ID (jobs.smartrecruiters.com/…)']], workday: [['host', 'Host (…myworkdayjobs.com)'], ['tenant', 'Tenant'], ['site', 'Site']]};
+  const vals = {};
+  const drawFields = () => {const box = $('coFields'); box.textContent = '';
+    (FIELDS[$('coType').value] || []).forEach(([k, label]) => {const i = el('input', {value: vals[k] || ''}); i.oninput = () => vals[k] = i.value.trim();
+      box.append(el('label', {class: 'field wide'}, label, i));});
+    if (['workday', 'smartrecruiters'].includes($('coType').value)){const i = el('input', {value: (vals.search || ORIG.default_search).join(', ')});
+      i.oninput = () => vals.search = i.value.split(',').map(x => x.trim()).filter(Boolean);
+      box.append(el('label', {class: 'field wide'}, 'Search words on the site (comma separated)', i));}};
+  const form = () => ({name: $('coName').value.trim(), type: $('coType').value, ...vals});
+  $('addCo').onclick = () => {$('sheet').hidden = false; drawFields(); $('coUrl').focus();};
+  $('sheetClose').onclick = () => {$('sheet').hidden = true;};
+  $('coType').onchange = drawFields;
+  $('coUrl').addEventListener('change', async () => {
+    try{const f = await post('/api/companies/detect', {url: $('coUrl').value});
+      $('coType').value = f.type; Object.assign(vals, f); delete vals.type; drawFields();
+      if (!$('coName').value){const n = (f.slug || f.tenant || f.company_id || '').replace(/[-_]+/g, ' '); $('coName').value = n.replace(/\b\w/g, m => m.toUpperCase());}
+      $('coDetect').textContent = 'Detected ' + f.type[0].toUpperCase() + f.type.slice(1) + '. Check the name, then Test.';}
+    catch(e){$('coDetect').textContent = e.message.replace(/^\{"detail":"|"\}$/g, '');}});
+  $('coTestBtn').onclick = async () => {const b = $('coTestBtn'); b.disabled = true; $('coTest').textContent = 'Reading the job site… this can take a minute for large Workday sites.';
+    try{const r = await post('/api/companies/test', form());
+      $('coTest').textContent = r.ok ? r.total + ' open jobs read; ' + r.matching + ' match your titles' + (r.sample.length ? ': ' + r.sample.join('; ') : '.') : r.error;}
+    catch(e){$('coTest').textContent = e.message.replace(/^\{"detail":"|"\}$/g, '');}
+    b.disabled = false;};
+  $('coSave').onclick = async () => {try{await post('/api/companies/add', form()); snack('Added. It will be searched in the next run.'); setTimeout(() => location.reload(), 700);}
+    catch(e){snack(e.message.replace(/^\{"detail":"|"\}$/g, ''));}};
+}
+
+if (SEC === 'google-jobs'){
+  renderFn = () => {
+    $('serpOn').setAttribute('aria-checked', String(!S.paused));
+    $('serpState').textContent = S.paused ? 'Paused' : 'On';
+    const box = $('queries'); box.textContent = '';
+    box.append(el('div', {class: 'qrow label muted'}, el('span', {text: 'Search'}), el('span', {text: 'Location'}), el('span')));
+    S.queries.forEach((q, i) => {const a = el('input', {value: q.q, 'aria-label': 'Search text'}), b = el('input', {value: q.location || '', 'aria-label': 'Location'});
+      a.oninput = () => {q.q = a.value; touch();}; b.oninput = () => {q.location = b.value; touch();};
+      box.append(el('div', {class: 'qrow'}, a, b, el('button', {class: 'icon-btn', type: 'button', 'aria-label': 'Remove search', onclick(){S.queries.splice(i, 1); renderFn(); touch();}}, icon('delete'))));});
+  };
+  $('serpOn').onclick = () => {S.paused = !S.paused; renderFn(); touch();};
+  $('qAdd').onclick = () => {S.queries.push({q: '', location: 'United States'}); renderFn(); touch(); const ins = $('queries').querySelectorAll('input'); ins[ins.length - 2].focus();};
+  saveFn = () => post('/api/settings/serpapi', {paused: S.paused, queries: S.queries});
+}
+
+if (SEC === 'keywords'){
+  let filter = 'all', editing = null, dequeue = [];
+  const tbody = document.querySelector('#ktable tbody');
+  const chips = () => {const box = $('kchips'); box.textContent = '';
+    [['all', 'All · ' + S.terms.length], ['domain', 'Domain'], ['missing', 'Not in your master']].forEach(([k, label]) =>
+      box.append(el('button', {class: 'chip', type: 'button', 'aria-pressed': String(filter === k), onclick(){filter = k; renderFn();}}, filter === k ? icon('check') : null, label)));};
+  const visible = t => {const q = $('kq').value.trim().toLowerCase();
+    if (q && !(t.term + ' ' + t.synonyms.join(' ')).toLowerCase().includes(q)) return false;
+    return filter === 'all' || (filter === 'domain' ? t.domain : !t.supported);};
+  renderFn = () => {chips(); tbody.textContent = '';
+    const rows = S.terms.filter(visible);
+    rows.forEach(t => {const i = S.terms.indexOf(t);
+      const sw = el('button', {class: 'sw', type: 'button', role: 'switch', 'aria-checked': String(!!t.domain), 'aria-label': 'Domain term ' + t.term,
+        onclick(){t.domain = !t.domain; sw.setAttribute('aria-checked', String(t.domain)); touch();}});
+      const sup = t.supported === undefined ? el('span', {class: 'muted', text: 'New'}) : t.supported ? el('span', {class: 'yes'}, icon('check_circle'), ' Supported') : el('span', {class: 'no'}, icon('help'), ' Not found');
+      if (editing === i){
+        const term = el('input', {class: 'addin', value: t.term, 'aria-label': 'Keyword', style: 'width:100%;border-style:solid'});
+        term.oninput = () => {t.term = term.value.trim().toLowerCase(); touch();};
+        tbody.append(el('tr', {style: 'background:var(--surface-1)'}, el('td', {style: 'vertical-align:top'}, term),
+          el('td', {}, chipList(t.synonyms, touch, {placeholder: 'Add synonym', label: 'Add a synonym'}),
+            el('div', {style: 'margin-top:8px'}, el('button', {class: 'btn tonal sm', type: 'button', onclick(){editing = null; renderFn();}}, 'Done'))),
+          el('td', {style: 'vertical-align:top'}, sw), el('td', {style: 'vertical-align:top'}, sup), el('td')));
+      } else {
+        tbody.append(el('tr', {}, el('td', {}, el('b', {text: t.term})),
+          el('td', {}, el('div', {class: 'chips'}, t.synonyms.map(s => el('span', {class: 'syn', text: s})))), el('td', {}, sw), el('td', {}, sup),
+          el('td', {}, el('button', {class: 'icon-btn', type: 'button', 'aria-label': 'Edit ' + t.term, 'data-tip': 'Edit', onclick(){editing = i; renderFn();}}, icon('edit')),
+            el('button', {class: 'icon-btn', type: 'button', 'aria-label': 'Delete ' + t.term, 'data-tip': 'Delete', onclick(){S.terms.splice(i, 1); editing = null; renderFn(); touch();}}, icon('delete')))));
+      }});
+    $('kfoot').textContent = 'Showing ' + rows.length + ' of ' + S.terms.length + '. "In your master" checks the keyword and its synonyms against your master resume text.';
+  };
+  $('kq').addEventListener('input', () => renderFn());
+  $('kAdd').onclick = () => {S.terms.unshift({term: '', synonyms: [], domain: false}); editing = 0; filter = 'all'; $('kq').value = ''; renderFn(); touch();
+    tbody.querySelector('input').focus();};
+  if ($('qAll')) $('qAll').onclick = () => {ORIG.queue.forEach(q => {if (!S.terms.some(t => t.term === q.term.toLowerCase())) S.terms.unshift({term: q.term.toLowerCase(), synonyms: [], domain: false});
+    dequeue.push(q.term);}); renderFn(); touch(); snack('Added to the list. Save to keep them.');};
+  saveFn = async () => {S.terms = S.terms.filter(t => t.term); await post('/api/settings/keywords', {terms: S.terms, dequeue}); dequeue = []; renderFn();};
+}
+
+if (SEC === 'versions'){
+  document.querySelectorAll('[data-restore]').forEach(b => b.onclick = async () => {
+    if (!await ask('Restore settings?', 'Settings go back to how they were before: "' + b.dataset.label + '". This is saved as a new change, so you can undo it the same way.', 'Restore')) return;
+    try{await post('/api/settings/restore', {id: b.dataset.restore}); snack('Restored. Applies to the next run.'); setTimeout(() => location.reload(), 800);}
+    catch(e){snack('Could not restore it.');}});
+}
+/* ---------- master resume pages ---------- */
+const MASTER = ['certifications', 'skills', 'education', 'figures', 'gaps', 'experience'].includes(SEC);
+const errText = e => e.message.replace(/^\{"detail":"|"\}$/g, '');
+function diffBox(diff){return el('div', {class: 'diff'}, diff.map(([op, t]) => el('div', {class: op, text: (op === 'add' ? '+ ' : op === 'del' ? '- ' : '  ') + t})));}
+function checkList(checks){return el('div', {style: 'display:grid;gap:8px'}, checks.map(c => el('div', {class: 'chk'},
+  el('span', {class: c.level}, icon(c.level === 'ok' ? 'check_circle' : c.level === 'warn' ? 'warning' : 'info', c.level !== 'info')), el('span', {text: c.text}))));}
+function payload(){return SEC === 'education' ? {section: SEC, data: S.items, languages: S.languages} : {section: SEC, data: S.items, dequeue: S.dequeue || []};}
+async function reviewMaster(){
+  let pv;
+  try{pv = await post('/api/master/preview', payload());}catch(e){snack('Could not prepare the change: ' + errText(e)); return;}
+  const d = $('dlg'); d.textContent = '';
+  const note = el('input', {placeholder: 'For example: exam passed Nov 2026', style: 'width:100%;box-sizing:border-box;height:44px;border:1px solid var(--line);border-radius:4px;padding:0 12px;font:inherit;font-size:15px;background:var(--surface);color:var(--ink)'});
+  const saveBtn = el('button', {class: 'btn', type: 'button'}, icon('save'), 'Save version');
+  d.append(el('h2', {text: 'Review changes to your master resume'}),
+    el('div', {style: 'display:grid;gap:14px'}, el('div', {class: 'label muted', text: pv.summary}), diffBox(pv.diff),
+      el('div', {class: 'label muted', text: 'Checks'}), checkList(pv.checks),
+      el('label', {class: 'field'}, 'Note for this version (optional)', note)),
+    el('div', {class: 'acts'}, el('button', {class: 'btn text', type: 'button', onclick(){d.close();}}, 'Back to editing'), saveBtn));
+  d.onkeydown = null; d.showModal();
+  saveBtn.onclick = async () => {saveBtn.disabled = true;
+    try{const r = await post('/api/master/save', {...payload(), note: note.value, base: ORIG.base}); base = clone(S); touch(); savedDialog(r);}
+    catch(e){saveBtn.disabled = false; snack('Not saved: ' + errText(e), null, 15000);}};
+}
+function savedDialog(r){
+  const d = $('dlg'); d.textContent = '';
+  const body = r.saved ? (r.gaps_only || !r.affected ? 'No resume in the current run needs updating.' :
+    r.affected + ' resume' + (r.affected > 1 ? 's' : '') + ' in the current run ' + (r.affected > 1 ? 'were' : 'was') + ' made from the older master.' +
+    (r.quick ? ' A quick update can patch ' + (r.quick === r.affected ? 'all of them' : r.quick + ' of them') + ' without Claude; then rebuild their PDFs.' : ' They need a redraft, which you can start from each role on the Review page.')) : (r.message || 'Nothing changed.');
+  const acts = el('div', {class: 'acts'}, el('button', {class: 'btn text', type: 'button', onclick(){d.close(); location.reload();}}, 'Close'),
+    r.affected ? el('a', {class: 'btn text', href: '/'}, 'Open Review') : null);
+  if (r.quick){const qb = el('button', {class: 'btn', type: 'button'}, icon('bolt'), 'Quick update ' + r.quick);
+    qb.onclick = async () => {qb.disabled = true; try{const q = await post('/api/master/quick-update', {}); d.onclose = null; d.close();
+      setTimeout(() => location.reload(), 4000);
+      snack('Updated ' + q.updated.length + ' resume' + (q.updated.length === 1 ? '' : 's') + '. Their PDFs are now outdated; rebuild them from Review.', {label: 'Open Review', run(){location.href = '/';}}, 15000);}
+      catch(e){qb.disabled = false; snack('Quick update failed: ' + errText(e));}};
+    acts.append(qb);}
+  d.append(el('h2', {text: r.saved ? 'Saved as version ' + r.version : 'No change'}), el('div', {class: 'muted', text: (r.summary ? r.summary + '. ' : '') + body}), acts);
+  d.onclose = () => location.reload();
+  if (!d.open) d.showModal();                     // the review dialog stays open and simply shows the result
+}
+if (MASTER){
+  $('save').replaceChildren(icon('rate_review'), 'Review and save');
+  $('save').onclick = reviewMaster;
+  $('saveTxt').textContent = 'Unsaved changes to your master resume';
+}
+const delBtn = (label, fn) => el('button', {class: 'icon-btn', type: 'button', 'aria-label': label, 'data-tip': 'Delete', onclick: fn}, icon('delete'));
+
+if (SEC === 'certifications'){
+  let filter = 'all', kindFilter = 'all', editIdx = null, status = 'active', kind = 'certification';
+  const KL = {certification: 'Certification', course: 'Course'}, KI = {certification: 'workspace_premium', course: 'school'};
+  const KINFO = {certification: 'An exam or credential you earned from the issuer.', course: 'Training you completed. Resumes list it under courses, never as a certification.'};
+  const COURSEY = /\b(course|courses|training|101|introduction|intro to|foundations?|bootcamp|workshop|badge)\b|coursera|linkedin learning|udemy/i;
+  const looksCourse = c => (c.kind || 'certification') === 'certification' && COURSEY.test(c.name + ' ' + (c.issuer || '')) && !/certif/i.test(c.name);
+  const setKind = v => {kind = v; document.querySelectorAll('#csKind button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+    $('csKindInfo').textContent = KINFO[v]; $('csIssuerLabel').textContent = v === 'course' ? 'Provider' : 'Issuer'; $('csIssuer').placeholder = v === 'course' ? 'For example Coursera or Product School' : 'For example Amazon Web Services';
+    $('csMonthLabel').textContent = v === 'course' ? 'Month completed' : 'Month earned';};
+  document.querySelectorAll('#csKind button').forEach(b => b.onclick = () => setKind(b.dataset.v));
+  const STL = {active: 'Active', in_progress: 'In progress', lapsed: 'Lapsed'}, STI = {active: 'check_circle', in_progress: 'pending', lapsed: 'history_toggle_off'};
+  const INFO = {active: 'Active: it appears on every tailored resume from the next draft. Existing resumes get it with a quick update after you save.',
+    in_progress: 'In progress: the agent will not put it on a resume. Switch it to Active once you pass.', lapsed: 'Lapsed: never listed as active on a resume.'};
+  const setStatus = v => {status = v; document.querySelectorAll('#csStatus button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); $('csInfo').textContent = INFO[v];};
+  document.querySelectorAll('#csStatus button').forEach(b => b.onclick = () => setStatus(b.dataset.v));
+  const open = (i, k) => {editIdx = i; const c = i === null ? {name: '', issuer: '', date: '', status: 'active', kind: k || 'certification'} : S.items[i];
+    $('csTitle').textContent = i === null ? 'Add certification or course' : 'Edit ' + KL[c.kind || 'certification'].toLowerCase();
+    setKind(c.kind || 'certification');
+    $('csName').value = c.name; $('csIssuer').value = c.issuer || '';
+    const m = (c.date || '').match(/^([A-Z][a-z]{2})\w*\.?\s+(\d{4})$/), y = (c.date || '').match(/(\d{4})$/);
+    $('csMonth').value = m ? m[1] : ''; $('csYear').value = y ? y[1] : '';
+    setStatus(c.status || 'active'); $('csheet').hidden = false; $('csName').focus();};
+  $('csClose').onclick = $('csCancel').onclick = () => {$('csheet').hidden = true;};
+  $('csDone').onclick = () => {const name = $('csName').value.trim(); if (!name){snack('Give it a name.'); return;}
+    const year = $('csYear').value.trim(), date = year ? (($('csMonth').value ? $('csMonth').value + ' ' : '') + year) : '';
+    const c = {name, issuer: $('csIssuer').value.trim(), date, status, kind};
+    if (editIdx === null) S.items.unshift(c); else S.items[editIdx] = {...S.items[editIdx], ...c};
+    $('csheet').hidden = true; renderFn(); touch();};
+  renderFn = () => {const root = $('mroot'); root.textContent = '';
+    const kOf = c => c.kind || 'certification';
+    const inKind = c => kindFilter === 'all' || kOf(c) === kindFilter;
+    const cnt = st => S.items.filter(c => c.status === st && inKind(c)).length, kcnt = k => S.items.filter(c => kOf(c) === k).length;
+    const chips = (list, cur, set) => list.map(([k, l]) => el('button', {class: 'chip', type: 'button', 'aria-pressed': String(cur === k), onclick(){set(k); renderFn();}}, cur === k ? icon('check') : null, l));
+    root.append(el('div', {class: 'toolbar'},
+      chips([['all', 'All · ' + S.items.length], ['certification', 'Certifications · ' + kcnt('certification')], ['course', 'Courses · ' + kcnt('course')]], kindFilter, k => {kindFilter = k;}),
+      el('span', {style: 'width:1px;height:24px;background:var(--surface-3);margin:0 4px'}),
+      chips([['all', 'Any status'], ['active', 'Active · ' + cnt('active')], ['in_progress', 'In progress · ' + cnt('in_progress')], ['lapsed', 'Lapsed · ' + cnt('lapsed')]], filter, k => {filter = k;}),
+      el('span', {style: 'flex:1'}), el('button', {class: 'btn', type: 'button', onclick(){open(null, kindFilter === 'course' ? 'course' : 'certification');}}, icon('add'), kindFilter === 'course' ? 'Add course' : 'Add')));
+    const hints = S.items.filter(looksCourse).length;
+    if (hints) root.append(el('div', {class: 'banner', style: 'background:var(--secondary-container);color:var(--on-secondary-container)'}, icon('lightbulb'), el('span', {}, hints + (hints === 1 ? ' entry looks' : ' entries look') + ' like a course (its name mentions a course, training, 101, an introduction, a badge or a course provider). Check the ones marked below and switch them if they are courses; nothing changes until you save.')));
+    const rows = S.items.map((c, i) => [c, i]).filter(([c]) => (filter === 'all' || c.status === filter) && inKind(c));
+    root.append(el('section', {class: 'card', style: 'padding:0;overflow:hidden'}, el('table', {class: 'data'},
+      el('thead', {}, el('tr', {}, el('th', {text: 'Name'}), el('th', {text: 'Type'}), el('th', {text: 'Issuer or provider'}), el('th', {text: 'Date'}), el('th', {text: 'Status'}), el('th', {style: 'width:96px'}))),
+      el('tbody', {}, rows.map(([c, i]) => el('tr', {style: c.raw ? null : 'background:var(--secondary-container)'},
+        el('td', {}, c.name, c.raw ? null : el('div', {class: 'label', style: 'color:var(--on-secondary-container)', text: 'New · not saved yet'}),
+          looksCourse(c) ? el('div', {class: 'label'}, el('span', {class: 'muted', text: 'Looks like a course · '}),
+            el('button', {class: 'linkbtn', type: 'button', onclick(){S.items[i] = {...c, kind: 'course'}; renderFn(); touch();}}, 'Mark as course')) : null),
+        el('td', {}, el('button', {class: 'tag' + (kOf(c) === 'course' ? ' info' : ''), type: 'button', style: 'border:0;cursor:pointer', 'data-tip': 'Switch to ' + (kOf(c) === 'course' ? 'certification' : 'course'),
+          'aria-label': KL[kOf(c)] + '. Switch to ' + (kOf(c) === 'course' ? 'certification' : 'course'),
+          onclick(){S.items[i] = {...c, kind: kOf(c) === 'course' ? 'certification' : 'course'}; renderFn(); touch();}}, icon(KI[kOf(c)]), KL[kOf(c)])),
+        el('td', {class: 'muted', text: c.issuer || ''}), el('td', {text: c.date || (c.status === 'in_progress' ? 'Not yet' : '')}),
+        el('td', {}, el('span', {class: 'st ' + c.status}, icon(STI[c.status]), STL[c.status])),
+        el('td', {style: 'white-space:nowrap'}, el('button', {class: 'icon-btn', type: 'button', 'aria-label': 'Edit ' + c.name, 'data-tip': 'Edit', onclick(){open(i);}}, icon('edit')),
+          delBtn('Delete ' + c.name, async () => {if (await ask('Delete this ' + KL[kOf(c)].toLowerCase() + '?', c.name + ' is removed from your master when you save.', 'Delete')){S.items.splice(i, 1); renderFn(); touch();}}))))))));
+  };
+}
+
+if (SEC === 'skills'){
+  S.dequeue = []; base.dequeue = [];
+  renderFn = () => {const root = $('mroot'); root.textContent = '';
+    const q = (ORIG.queue || []).filter(t => !S.dequeue.includes(t.term));
+    if (q.length) root.append(el('div', {class: 'queue'}, el('span', {class: 'ms fill', 'aria-hidden': 'true', text: 'inbox'}),
+      el('div', {style: 'flex:1;display:grid;gap:8px'}, el('span', {}, el('b', {text: q.length + ' waiting'}), ' from "I have this". Only add a skill you can back up; it becomes a fact the agent may use.'),
+        ...q.map(t => {const sel = el('select', {class: 'addin', style: 'width:auto;border-style:solid', 'aria-label': 'Category for ' + t.term}, S.items.map(c => el('option', {text: c.name})));
+          return el('div', {class: 'toolbar'}, el('b', {text: t.term}), el('span', {class: 'muted', text: t.company ? '(' + t.company + ')' : ''}), sel,
+            el('button', {class: 'btn text sm', type: 'button', onclick(){const cat = S.items.find(c => c.name === sel.value); if (cat && !cat.items.includes(t.term)) cat.items.push(t.term);
+              S.dequeue.push(t.term); renderFn(); touch();}}, 'Add to this category'));}))));
+    S.items.forEach((cat, i) => {const name = el('input', {value: cat.name, 'aria-label': 'Category name', class: 'addin', style: 'width:320px;border-style:solid;font-weight:500'});
+      name.oninput = () => {cat.name = name.value; touch();};
+      root.append(el('section', {class: 'card sec'}, el('div', {class: 'toolbar'}, name, el('span', {class: 'muted label', text: cat.items.length + ' skills'}), el('span', {style: 'flex:1'}),
+        delBtn('Delete category ' + cat.name, async () => {if (await ask('Delete the ' + cat.name + ' category?', 'All ' + cat.items.length + ' skills in it are removed when you save.', 'Delete')){S.items.splice(i, 1); renderFn(); touch();}})),
+        chipList(cat.items, touch, {original: ((base.items[i] || {}).items || []), placeholder: 'Add a skill', keepCase: true})));});
+    root.append(el('div', {}, el('button', {class: 'btn outlined', type: 'button', onclick(){S.items.push({name: 'New category', items: []}); renderFn(); touch();}}, icon('add'), 'Add category')));
+  };
+}
+
+function textRows(arr, label, rows){
+  return el('div', {style: 'display:grid;gap:8px'}, arr.map((t, i) => {const ta = el('textarea', {rows: String(rows), 'aria-label': label + ' ' + (i + 1)}); ta.value = t;
+    ta.oninput = () => {arr[i] = ta.value; touch();};
+    return el('div', {class: 'rowed'}, ta, el('div', {style: 'display:flex'},
+      el('button', {class: 'icon-btn', type: 'button', 'aria-label': 'Move up', disabled: i === 0 || null, onclick(){[arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; renderFn(); touch();}}, icon('arrow_upward')),
+      delBtn('Delete ' + label + ' ' + (i + 1), () => {arr.splice(i, 1); renderFn(); touch();})));}));
+}
+if (SEC === 'education'){
+  renderFn = () => {const root = $('mroot'); root.textContent = '';
+    root.append(el('section', {class: 'card sec'}, el('h2', {text: 'Degrees'}), el('p', {class: 'hint', text: 'One degree per row, as it should read. **Bold** marks the degree name.'}),
+      textRows(S.items, 'Degree', 3), el('div', {}, el('button', {class: 'btn outlined sm', type: 'button', onclick(){S.items.push(''); renderFn(); touch();}}, icon('add'), 'Add degree'))),
+      el('section', {class: 'card sec'}, el('h2', {text: 'Languages'}), el('p', {class: 'hint', text: 'Language and level, for example "French (intermediate)".'}),
+        chipList(S.languages, touch, {original: base.languages, placeholder: 'Add a language', keepCase: true})));
+  };
+}
+if (SEC === 'figures'){
+  renderFn = () => {const root = $('mroot'); root.textContent = '';
+    root.append(el('section', {class: 'card sec'}, el('div', {class: 'figrow label muted'}, el('span', {text: 'Figure'}), el('span', {text: 'What it measures'}), el('span')),
+      ...S.items.map((f, i) => {const a = el('input', {value: f.figure, 'aria-label': 'Figure'}), b = el('input', {value: f.what, 'aria-label': 'What it measures'});
+        a.oninput = () => {f.figure = a.value; touch();}; b.oninput = () => {f.what = b.value; touch();};
+        return el('div', {class: 'figrow'}, a, b, delBtn('Delete figure ' + f.figure, () => {S.items.splice(i, 1); renderFn(); touch();}));}),
+      el('div', {}, el('button', {class: 'btn outlined sm', type: 'button', onclick(){S.items.push({figure: '', what: ''}); renderFn(); touch(); const ins = $('mroot').querySelectorAll('.figrow input'); ins[ins.length - 2].focus();}}, icon('add'), 'Add figure'))));
+  };
+}
+if (SEC === 'gaps'){
+  renderFn = () => {const root = $('mroot'); root.textContent = '';
+    root.append(el('section', {class: 'card sec'}, textRows(S.items, 'Gap', 2), el('div', {}, el('button', {class: 'btn outlined sm', type: 'button', onclick(){S.items.push(''); renderFn(); touch();}}, icon('add'), 'Add gap'))));
+  };
+}
+if (SEC === 'versions'){
+  document.querySelectorAll('[data-mview]').forEach(b => b.onclick = async () => {
+    try{const r = await (await fetch('/api/master/version/' + b.dataset.mview)).json(); const d = $('dlg'); d.textContent = '';
+      d.append(el('h2', {text: 'Version v' + b.dataset.mview + (r.previous ? ' compared with v' + r.previous : '')}), r.diff.length ? diffBox(r.diff) : el('p', {class: 'muted', text: 'The first version: nothing to compare with.'}),
+        el('div', {class: 'acts'}, el('button', {class: 'btn', type: 'button', onclick(){d.close();}}, 'Close')));
+      d.onkeydown = null; d.onclose = null; d.showModal();}catch(e){snack('Could not load that version.');}});
+  document.querySelectorAll('[data-mrestore]').forEach(b => b.onclick = async () => {
+    if (!await ask('Restore master version v' + b.dataset.mrestore + '?', 'Your master resume goes back to that version, saved as a new version, so you can undo it the same way. Resumes made since are marked as made from an older master.', 'Restore')) return;
+    try{await post('/api/master/restore', {id: b.dataset.mrestore}); snack('Restored.'); setTimeout(() => location.reload(), 800);}catch(e){snack('Not restored: ' + errText(e), null, 15000);}});
+}
+
+/* ---------- reset to default ---------- */
+if ($('resetBtn')) $('resetBtn').onclick = async () => {
+  if (!await ask('Reset this page to the defaults?', 'Your changes on this page are removed and the values in config come back. This is saved as a version, so you can restore your changes from Versions.', 'Reset')) return;
+  try{await post('/api/settings/reset', {area: SEC}); snack('Reset to the defaults.'); setTimeout(() => location.reload(), 700);}catch(e){snack('Could not reset.');}
+};
+
+/* ---------- experience ---------- */
+if (SEC === 'experience'){
+  const openRoles = new Set(session.get('expOpen', ['0:0']));
+  renderFn = () => {const root = $('mroot'); root.textContent = '';
+    S.items.employers.forEach((emp, ei) => {
+      const eh = el('input', {class: 'lineinp', value: emp.header.replace(/^###\s*/, ''), 'aria-label': 'Employer and city', style: 'font-size:16px;border-style:solid'});
+      eh.oninput = () => {emp.header = '### ' + eh.value.trim(); touch();};
+      const card = el('section', {class: 'card sec'}, eh);
+      emp.roles.forEach((role, ri) => {
+        const id = ei + ':' + ri, n = role.lines.filter(l => l.k === 'b').length;
+        const det = el('details', {class: 'role', open: openRoles.has(id) || null},
+          el('summary', {}, icon('chevron_right'), el('span', {text: role.header.replace(/\*\*/g, '')}), el('span', {class: 'where', style: 'margin-left:auto', text: n + ' bullets'})));
+        det.addEventListener('toggle', () => {det.open ? openRoles.add(id) : openRoles.delete(id); session.set('expOpen', [...openRoles]);});
+        const rh = el('input', {class: 'lineinp', value: role.header, 'aria-label': 'Title and dates line', style: 'border-style:solid;margin:8px 0'});
+        rh.oninput = () => {role.header = rh.value; touch();};
+        const body = el('div', {style: 'display:grid;gap:8px'}, el('div', {class: 'where', text: 'Title and dates (**bold** marks the title)'}), rh);
+        const prevIdx = i => {for (let j = i - 1; j >= 0; j--) if (role.lines[j].k !== 'e') return j; return -1;};
+        role.lines.forEach((l, li) => {
+          if (l.k === 'e') return;
+          if (l.k === 't'){const inp = el('input', {class: 'lineinp', value: l.t, 'aria-label': 'Line', title: 'A client line or a group heading'});
+            inp.oninput = () => {l.t = inp.value; touch();}; body.append(inp); return;}
+          const ta = el('textarea', {rows: String(Math.max(2, Math.ceil(l.t.length / 120))), 'aria-label': 'Bullet'}); ta.value = l.t; ta.oninput = () => {l.t = ta.value; touch();};
+          body.append(el('div', {class: 'bl'}, ta, el('div', {class: 'tools'},
+            el('button', {class: 'icon-btn', type: 'button', 'aria-label': 'Move up', 'data-tip': 'Move up', disabled: prevIdx(li) < 0 || null,
+              onclick(){const j = prevIdx(li); [role.lines[j], role.lines[li]] = [role.lines[li], role.lines[j]]; renderFn(); touch();}}, icon('arrow_upward')),
+            el('button', {class: 'icon-btn', type: 'button', 'aria-label': 'Add a bullet below', 'data-tip': 'Add below',
+              onclick(){role.lines.splice(li + 1, 0, {k: 'b', t: ''}); renderFn(); touch(); }}, icon('add')),
+            delBtn('Delete bullet', () => {role.lines.splice(li, 1); renderFn(); touch();}))));
+        });
+        body.append(el('div', {}, el('button', {class: 'btn outlined sm', type: 'button', onclick(){
+          let at = role.lines.length; while (at > 0 && role.lines[at - 1].k === 'e') at--;
+          role.lines.splice(at, 0, {k: 'b', t: ''}); openRoles.add(id); renderFn(); touch();}}, icon('add'), 'Add bullet')));
+        det.append(body); card.append(det);
+      });
+      root.append(card);
+    });
+  };
+}
+
+/* ---------- role families ---------- */
+if (SEC === 'roles'){
+  let cur = session.get('roleSel', 0);
+  const titleOwner = t => S.families.findIndex(f => f.titles.includes(t));
+  function addTitle(f, t){t = t.trim().toLowerCase(); if (!t) return;
+    S.families.forEach(g => {const i = g.titles.indexOf(t); if (i >= 0) g.titles.splice(i, 1);});
+    const u = S.unassigned.indexOf(t); if (u >= 0) S.unassigned.splice(u, 1);
+    f.titles.push(t);}
+  function titleChips(list, onRemove, onAdd, ph){
+    const box = el('div', {class: 'chips'});
+    list.forEach((t, i) => box.append(el('span', {class: 'ichip'}, t, el('button', {type: 'button', 'aria-label': 'Remove ' + t, onclick(){onRemove(i, t);}}, icon('close')))));
+    const inp = el('input', {class: 'addin', placeholder: ph, 'aria-label': ph});
+    inp.addEventListener('keydown', e => {if (e.key === 'Enter' && inp.value.trim()){e.preventDefault(); onAdd(inp.value);}});
+    box.append(inp); return box;}
+  function linkedText(kind, f){
+    const listKey = kind === 'summary' ? 'summaries' : 'positioning', arr = S[listKey];
+    const sel = el('select', {class: 'addin', style: 'width:auto;max-width:100%;border-style:solid', 'aria-label': kind === 'summary' ? 'Summary to use' : 'Line to lead with'},
+      el('option', {value: '', text: 'None'}), arr.map(x => el('option', {value: x.label, text: x.label, selected: x.label === f[kind] || null})));
+    sel.onchange = () => {f[kind] = sel.value; renderFn(); touch();};
+    const item = arr.find(x => x.label === f[kind]);
+    const shared = item ? S.families.filter(g => g !== f && g[kind] === item.label).map(g => g.label) : [];
+    const box = el('div', {style: 'display:grid;gap:6px'}, el('div', {class: 'toolbar'}, sel,
+      el('button', {class: 'btn text sm', type: 'button', onclick(){const label = kind === 'summary' ? f.label : f.label + ' roles';
+        if (!arr.some(x => x.label === label)) arr.push({label, text: ''}); f[kind] = label; renderFn(); touch();}}, icon('add'), kind === 'summary' ? 'Write a new summary' : 'Write a new line')));
+    if (item){const ta = el('textarea', {rows: kind === 'summary' ? '6' : '2', 'aria-label': kind === 'summary' ? 'Summary text' : 'What to lead with'}); ta.value = item.text;
+      ta.oninput = () => {item.text = ta.value; touch();};
+      box.append(el('div', {class: 'bl', style: 'grid-template-columns:1fr'}, ta));
+      if (shared.length) box.append(el('div', {class: 'where', text: 'Shared with ' + shared.join(', ') + '; editing it changes theirs too.'}));}
+    return box;
+  }
+  renderFn = () => {const root = $('mroot'); root.textContent = '';
+    if (cur > S.families.length) cur = 0;
+    const list = el('section', {class: 'card', style: 'flex:1 1 260px;max-width:320px;padding:0;overflow:hidden', 'aria-label': 'Families'},
+      el('div', {style: 'padding:12px 16px;border-bottom:1px solid var(--line-soft)'}, el('button', {class: 'btn tonal sm', type: 'button', onclick(){
+        S.families.push({label: 'New role family', headline: '', summary: '', positioning: '', titles: []}); cur = S.families.length - 1; session.set('roleSel', cur); renderFn(); touch();}}, icon('add'), 'New role family')),
+      S.families.map((f, i) => el('button', {class: 'fam', type: 'button', 'aria-current': String(i === cur), onclick(){cur = i; session.set('roleSel', i); renderFn();}},
+        f.label || 'Untitled', el('span', {class: 'cnt', text: f.titles.length ? f.titles.length + ' title' + (f.titles.length > 1 ? 's' : '') : 'pitch only'}))),
+      el('button', {class: 'fam', type: 'button', 'aria-current': String(cur === S.families.length), onclick(){cur = S.families.length; renderFn();}},
+        el('i', {text: 'Unassigned titles'}), el('span', {class: 'cnt', text: String(S.unassigned.length)})));
+    root.append(list);
+    if (cur === S.families.length){
+      root.append(el('section', {class: 'card sec', style: 'flex:999 1 480px;min-width:0'}, el('h2', {text: 'Unassigned titles'}),
+        el('p', {class: 'hint', text: 'Still searched in every run. Add one to a family to group it there; removing it here stops searching for it.'}),
+        titleChips(S.unassigned, i => {S.unassigned.splice(i, 1); renderFn(); touch();}, v => {const t = v.trim().toLowerCase(); if (t && !S.unassigned.includes(t) && titleOwner(t) < 0) S.unassigned.push(t); renderFn(); touch();}, 'Add a title')));
+      return;
+    }
+    const f = S.families[cur];
+    const name = el('input', {class: 'lineinp', value: f.label, 'aria-label': 'Family name', style: 'font-size:18px;border-style:solid;height:44px'});
+    name.oninput = () => {f.label = name.value; touch(); list.querySelectorAll('.fam')[cur].firstChild.textContent = f.label;};
+    const head = el('textarea', {rows: '2', 'aria-label': 'Headline'}); head.value = f.headline; head.oninput = () => {f.headline = head.value; touch();};
+    root.append(el('section', {class: 'card sec', style: 'flex:999 1 480px;min-width:0;gap:18px'},
+      el('div', {class: 'toolbar'}, name, el('span', {style: 'flex:1'}), el('button', {class: 'btn text sm danger', type: 'button', async onclick(){
+        if (!await ask('Delete ' + f.label + '?', 'Its headline is removed from your master when you save. Its search titles move to Unassigned and keep being searched.', 'Delete')) return;
+        S.unassigned.push(...f.titles.filter(t => !S.unassigned.includes(t))); S.families.splice(cur, 1); cur = 0; renderFn(); touch();}}, icon('delete'), 'Delete')),
+      el('div', {style: 'display:grid;gap:8px'}, el('div', {}, el('b', {text: 'Search titles'}), el('span', {class: 'where', text: ' · settings: which jobs are found'})),
+        titleChips(f.titles, i => {f.titles.splice(i, 1); renderFn(); touch();}, v => {addTitle(f, v); renderFn(); touch();}, 'Add a title, then Enter'),
+        el('div', {class: 'where', text: 'Removing a title here stops searching for it. A title can belong to one family.'})),
+      el('div', {style: 'display:grid;gap:8px'}, el('div', {}, el('b', {text: 'Headline'}), el('span', {class: 'where', text: ' · master resume: the line under your name'})),
+        el('div', {class: 'bl', style: 'grid-template-columns:1fr'}, head)),
+      el('div', {style: 'display:grid;gap:8px'}, el('div', {}, el('b', {text: 'Summary'}), el('span', {class: 'where', text: ' · master resume: summary bank'})), linkedText('summary', f)),
+      el('div', {style: 'display:grid;gap:8px'}, el('div', {}, el('b', {text: 'What to lead with'}), el('span', {class: 'where', text: ' · master resume: positioning'})), linkedText('positioning', f))));
+  };
+  const rolesPayload = () => ({families: S.families, summaries: S.summaries.filter(x => x.text.trim()), positioning: S.positioning.filter(x => x.text.trim()), unassigned: S.unassigned});
+  $('save').replaceChildren(icon('rate_review'), 'Review and save');
+  $('saveTxt').textContent = 'Unsaved changes to role families';
+  $('save').onclick = async () => {
+    let pv; try{pv = await post('/api/roles/preview', rolesPayload());}catch(e){snack(errText(e)); return;}
+    const d = $('dlg'); d.textContent = '';
+    const note = el('input', {placeholder: 'Optional note', style: 'width:100%;box-sizing:border-box;height:44px;border:1px solid var(--line);border-radius:4px;padding:0 12px;font:inherit;background:var(--surface);color:var(--ink)'});
+    const saveBtn = el('button', {class: 'btn', type: 'button'}, icon('save'), 'Save');
+    const t = pv.titles;
+    d.append(el('h2', {text: 'Review role family changes'}), el('div', {style: 'display:grid;gap:14px'}, el('div', {class: 'label muted', text: pv.summary}),
+      t.added.length || t.removed.length ? el('div', {}, el('b', {text: 'Search titles: '}), [t.added.length ? 'adds ' + t.added.join(', ') : '', t.removed.length ? 'stops searching ' + t.removed.join(', ') : ''].filter(Boolean).join('; ')) : null,
+      pv.diff.length ? el('div', {style: 'display:grid;gap:6px'}, el('div', {class: 'label muted', text: 'Master resume'}), diffBox(pv.diff), checkList(pv.checks)) : el('div', {class: 'muted', text: 'Your master resume does not change.'}),
+      el('label', {class: 'field'}, 'Note (optional)', note)),
+      el('div', {class: 'acts'}, el('button', {class: 'btn text', type: 'button', onclick(){d.close();}}, 'Back to editing'), saveBtn));
+    d.onkeydown = null; d.onclose = null; d.showModal();
+    saveBtn.onclick = async () => {saveBtn.disabled = true;
+      try{const r = await post('/api/roles/save', {...rolesPayload(), note: note.value, base: ORIG.base}); base = clone(S); touch(); savedDialog(r);}
+      catch(e){saveBtn.disabled = false; snack('Not saved: ' + errText(e), null, 15000);}};
+  };
+}
+
+/* ---------- LinkedIn ---------- */
+if (SEC === 'linkedin'){
+  const ST = {new: ['warn', 'New', 'fiber_new'], changed: ['warn', 'Changed in master', 'update'], copied: ['good', 'Copied', 'check']};
+  async function copyItem(it, text){
+    try{await navigator.clipboard.writeText(text ?? it.text);}catch(e){snack('Copy failed; select the text and copy it.'); return;}
+    if (text === undefined || text === it.text){it.state = 'copied'; post('/api/linkedin/copied', {id: it.id, hash: it.hash}).catch(() => {});}
+    snack('Copied. Paste it into LinkedIn.', null, 2500); renderFn();
+  }
+  const meta = it => [it.company, it.location, it.start && (it.start + ' to ' + it.end), it.issuer, it.date].filter(Boolean).join(' · ');
+  renderFn = () => {const root = $('mroot'); root.textContent = '';
+    const famSel = el('select', {class: 'addin', style: 'width:auto;border-style:solid', 'aria-label': 'Role family'}, S.families.map(f => el('option', {value: f, text: f, selected: f === S.family || null})));
+    famSel.onchange = async () => {try{await post('/api/linkedin/family', {family: famSel.value}); location.reload();}catch(e){snack('Could not change it.');}};
+    const pending = S.items.filter(i => i.state !== 'copied');
+    root.append(el('section', {class: 'card sec'}, el('div', {class: 'toolbar'}, el('span', {text: 'Headline and About from the role family'}), famSel, el('span', {style: 'flex:1'}),
+      el('span', {class: 'muted', text: pending.length ? pending.length + ' to copy' : 'Everything copied'}),
+      pending.length ? el('button', {class: 'btn text sm', type: 'button', async onclick(){
+        if (!await ask('Mark everything as copied?', 'Use this when LinkedIn already matches your master. Items are flagged again when your master changes.', 'Mark as copied')) return;
+        await post('/api/linkedin/copied', {items: S.items.map(i => ({id: i.id, hash: i.hash}))}); S.items.forEach(i => i.state = 'copied'); renderFn();}}, 'Mark all as copied') : null)));
+    let section = '';
+    S.items.forEach(it => {
+      if (it.section !== section){section = it.section; root.append(el('h2', {class: 'title-m', style: 'margin-top:8px', text: section}));}
+      const [cls, label, ic] = ST[it.state];
+      const len = it.text.length, over = it.limit && len > it.limit;
+      const card = el('section', {class: 'card sec', style: 'gap:8px'},
+        el('div', {class: 'toolbar'}, el('b', {text: it.title}), el('span', {class: 'tag ' + cls}, icon(ic), label), el('span', {style: 'flex:1'}),
+          it.limit ? el('span', {class: 'label ' + (over ? 'no' : 'muted'), text: len.toLocaleString() + ' / ' + it.limit.toLocaleString()}) : null,
+          it.section === 'Experience' ? el('button', {class: 'btn text sm', type: 'button', onclick(){copyItem(it, it.title);}}, icon('content_copy'), 'Title') : null,
+          el('button', {class: 'btn tonal sm', type: 'button', onclick(){copyItem(it);}}, icon('content_copy'), it.section === 'Experience' ? 'Description' : 'Copy')),
+        meta(it) ? el('div', {class: 'where', text: meta(it)}) : null,
+        ['Licenses & certifications', 'Courses'].includes(it.section) ? null : el('pre', {class: 'jd', style: 'font:inherit;white-space:pre-wrap;margin:0;max-height:160px;overflow:auto;padding:10px 12px;background:var(--surface-1);border-radius:8px', text: it.text}),
+        it.note ? el('div', {class: 'where', text: it.note}) : null);
+      root.append(card);
+    });
+    drawDrift();
+  };
+  function drawDrift(){const box = $('drift'); box.textContent = ''; const imp = S.import; if (!imp) return;
+    const d = imp.drift, q = new Set(S.queue || []);
+    const block = (title, rows, empty) => el('div', {style: 'display:grid;gap:6px'}, el('b', {text: title}), rows.length ? el('div', {style: 'display:grid;gap:4px'}, rows) : el('span', {class: 'muted', text: empty}));
+    box.append(
+      block('Headline', [d.headline.same ? el('span', {class: 'yes'}, icon('check_circle'), ' Same as the ' + S.family + ' headline')
+        : el('div', {}, el('div', {}, el('span', {class: 'muted', text: 'LinkedIn: '}), d.headline.linkedin || '(empty)'), el('div', {}, el('span', {class: 'muted', text: 'Master: '}), d.headline.master))], ''),
+      block('Positions', [...d.positions.map(p => el('div', {}, el('span', {class: 'tag warn', text: p.issue}), ' ', p.linkedin.title + ' · ' + p.linkedin.company + ' (' + [p.linkedin.start, p.linkedin.end || 'present'].join(' to ') + ')',
+          p.master ? el('span', {class: 'muted', text: '  Master: ' + p.master.title + ' (' + p.master.start + ' to ' + p.master.end + ')'}) : null)),
+        ...d.roles_missing_on_linkedin.map(r => el('div', {}, el('span', {class: 'tag', text: 'Not on LinkedIn'}), ' ' + r.title + ' · ' + r.company + ' (' + r.start + ' to ' + r.end + ')'))], 'Positions match.'),
+      block('Certifications on LinkedIn, not in your master', d.certs_missing_in_master.map(c => el('div', {}, c.name + (c.issuer ? ', ' + c.issuer : '') + (c.date ? ' (' + c.date + ')' : '') + '  ',
+        el('a', {href: '/settings/certifications?add=' + encodeURIComponent(c.name) + '&issuer=' + encodeURIComponent(c.issuer || '') + '&date=' + encodeURIComponent(c.date || '')}, 'Add to master'))), 'None.'),
+      block('Certifications in your master, not on LinkedIn', d.certs_missing_on_linkedin.map(c => el('div', {}, c.name + (c.issuer ? ', ' + c.issuer : '') + (c.date ? ' (' + c.date + ')' : ''))), 'None.'),
+      block('Courses on LinkedIn, not in your master', (d.courses_missing_in_master || []).map(c => el('div', {}, c.name + (c.number ? ' (' + c.number + ')' : '') + '  ',
+        el('a', {href: '/settings/certifications?kind=course&add=' + encodeURIComponent(c.name)}, 'Add to master'))), 'None.'),
+      block('Courses in your master, not on LinkedIn', (d.courses_missing_on_linkedin || []).map(c => el('div', {}, c.name + (c.issuer ? ', ' + c.issuer : '') + (c.date ? ' (' + c.date + ')' : ''))), 'None.'),
+      block('Listed in a different section', (d.type_differs || []).map(t => el('div', {}, el('span', {class: 'tag warn', text: 'LinkedIn: ' + t.linkedin + ' · master: ' + t.master}), ' ' + t.name)), 'None.'),
+      block('Skills on LinkedIn, not in your master', d.skills_missing_in_master.map(t => el('div', {}, t + '  ', q.has(t) ? el('span', {class: 'label muted', text: 'Queued'}) :
+        el('button', {class: 'linkbtn', type: 'button', onclick: async e => {await post('/api/master-queue', {term: t}); q.add(t); S.queue = [...q]; e.target.replaceWith(el('span', {class: 'label muted', text: 'Queued for Skills'}));}}, 'I have this → queue for master'))), 'None.'),
+      block('Skills in your master, not on LinkedIn (' + d.skills_missing_on_linkedin_count + ')', d.skills_missing_on_linkedin.length ? [el('div', {class: 'chips'}, d.skills_missing_on_linkedin.map(t => el('span', {class: 'syn', text: t})))] : [], 'None.'));
+  }
+  $('liFile').addEventListener('change', async e => {const f = e.target.files[0]; if (!f) return;
+    $('liStatus').textContent = 'Reading ' + f.name + '…';
+    const buf = new Uint8Array(await f.arrayBuffer()); let bin = ''; for (let i = 0; i < buf.length; i += 32768) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 32768));
+    try{const r = await post('/api/linkedin/import', {name: f.name, data: btoa(bin)});
+      snack('Read ' + r.positions + ' positions, ' + r.skills + ' skills, ' + r.certifications + ' certifications and ' + (r.courses || 0) + ' courses.'); setTimeout(() => location.reload(), 900);}
+    catch(err){$('liStatus').textContent = errText(err);}});
+}
+
+/* ---------- certifications: prefill from a link (LinkedIn check) ---------- */
+if (SEC === 'certifications'){
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('add')) setTimeout(() => {document.querySelector('#mroot .btn').click(); document.querySelector('#csKind button[data-v=' + (qs.get('kind') === 'course' ? 'course' : 'certification') + ']').click(); $('csName').value = qs.get('add'); $('csIssuer').value = qs.get('issuer') || '';
+    const m = (qs.get('date') || '').match(/^([A-Z][a-z]{2})\w*\s+(\d{4})$/), y = (qs.get('date') || '').match(/(\d{4})/);
+    if (m) $('csMonth').value = m[1]; if (y) $('csYear').value = y[1];
+    snack('From LinkedIn. Check it, choose the status, then Done.');}, 50);
+}
+
+/* ---------- advanced ---------- */
+if (SEC === 'advanced'){
+  const num = (obj, k, label, hint) => {const i = el('input', {value: obj[k] ?? '', inputmode: 'numeric', 'aria-label': label}); i.oninput = () => {obj[k] = i.value; touch();};
+    return el('label', {class: 'field', title: hint || ''}, label, i);};
+  const sel = (obj, k, label, opts) => {const s = el('select', {'aria-label': label}, opts.map(o => el('option', {value: o, text: o, selected: o === obj[k] || null})));
+    s.onchange = () => {obj[k] = s.value; touch();}; return el('label', {class: 'field'}, label, s);};
+  const txt = (obj, k, label, w) => {const i = el('input', {value: obj[k] ?? '', style: 'width:' + (w || 320) + 'px;max-width:100%', 'aria-label': label}); i.oninput = () => {obj[k] = i.value; touch();};
+    return el('label', {class: 'field'}, label, i);};
+  const TASKS = {profile: 'Skills index and profile card', recruiter: 'Recruiter review and ATS keywords', ats: 'Keyword fallback', writer: 'Writes and revises resumes', guard: 'Accuracy check'};
+  renderFn = () => {const root = $('mroot'); root.textContent = '';
+    const sc = S.scoring; sc.weights = sc.weights || {ats: 0.5, recruiter: 0.5};
+    const wIn = el('input', {value: sc.weights.ats, inputmode: 'decimal', 'aria-label': 'ATS weight'});
+    wIn.oninput = () => {const a = Math.min(1, Math.max(0, Number(wIn.value) || 0)); sc.weights = {ats: a, recruiter: Math.round((1 - a) * 100) / 100}; wOut.textContent = 'Recruiter ' + sc.weights.recruiter; touch();};
+    const wOut = el('span', {class: 'muted', text: 'Recruiter ' + sc.weights.recruiter});
+    const gr = el('button', {class: 'sw', type: 'button', role: 'switch', 'aria-checked': String(!!sc.guard_repair), 'aria-label': 'Repair flagged lines once'});
+    gr.onclick = () => {sc.guard_repair = !sc.guard_repair; gr.setAttribute('aria-checked', String(sc.guard_repair)); touch();};
+    root.append(el('section', {class: 'card sec'}, el('h2', {text: 'Scoring and drafting'}),
+      el('div', {class: 'fieldrow'}, num(sc, 'ats_floor', 'Rule score floor'), num(sc, 'fit_floor', 'Keyword fit floor (%)'), num(sc, 'ats_target', 'ATS target (%)'),
+        num(sc, 'max_revisions', 'Revision rounds (0 to 2)'), num(sc, 'max_per_company', 'Max roles per company (0 = no cap)'), num(sc, 'recruiter_top_n', 'Recruiter reviews (0 = all)'),
+        num(sc, 'detail_cache_days', 'Reuse job details (days)')),
+      el('div', {class: 'fieldrow', style: 'align-items:center'}, el('label', {class: 'field'}, 'Score weight: ATS (0 to 1)', wIn), wOut,
+        el('span', {style: 'width:24px'}), el('span', {}, 'Repair flagged lines once'), gr),
+      el('p', {class: 'hint', text: 'The score on the Review page is ATS × weight plus recruiter × the rest. The fit floor decides what is shortlisted and drafted; revision rounds cap Claude calls per resume.'})));
+    const cl = S.claude;
+    root.append(el('section', {class: 'card sec'}, el('h2', {text: 'Claude models'}),
+      el('p', {class: 'hint', text: 'Haiku uses far less of your plan; keep Sonnet where writing quality and accuracy matter.'}),
+      el('div', {class: 'fieldrow'}, sel(cl, 'model', 'Default', ['haiku', 'sonnet', 'opus']), num(cl, 'timeout_seconds', 'Timeout (seconds)')),
+      el('div', {class: 'fieldrow'}, Object.keys(TASKS).map(t => sel(cl.models, t, TASKS[t], ['haiku', 'sonnet', 'opus'])))));
+    const pd = S.pdf; pd.consulting_employers = pd.consulting_employers || [];
+    root.append(el('section', {class: 'card sec'}, el('h2', {text: 'PDF templates'}),
+      el('div', {class: 'fieldrow'}, sel(pd, 'default_template', 'Default', S.templates), sel(pd, 'consulting_template', 'Consulting firms', S.templates)),
+      el('div', {style: 'display:grid;gap:6px'}, el('span', {class: 'label muted', text: 'Employers that get the consulting template'}),
+        chipList(pd.consulting_employers, touch, {placeholder: 'Add an employer', keepCase: true}))));
+    const nt = S.notify;
+    root.append(el('section', {class: 'card sec'}, el('h2', {text: 'Monday email'}),
+      el('div', {class: 'fieldrow'}, txt(nt, 'to', 'Send to'), txt(nt, 'sender', 'Send from (the Gmail you authorized)'), txt(nt, 'review_url', 'Link to the review page', 260)),
+      el('p', {class: 'hint', text: 'Changing the sender needs that Gmail account authorized once with: docker compose run --rm agent auth-gmail'})));
+  };
+  saveFn = () => post('/api/settings/advanced', {scoring: S.scoring, claude: S.claude, pdf: S.pdf, notify: S.notify});
+}
+
+renderFn(); touch();
+</script>
+{% endblock %}

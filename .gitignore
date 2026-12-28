@@ -1,0 +1,18 @@
+.env
+secrets/*
+!secrets/.gitkeep
+data/*
+!data/.gitkeep
+__pycache__/
+.pytest_cache/
+
+# personal files, never commit
+resume/
+.DS_Store
+*.tar.gz
+
+# local only
+backups/
+*.bak
+pytest-cache-files-*/
+tests/fixtures/versions/

@@ -1,0 +1,60 @@
+# ATS vocabulary. Each term lists synonyms that count as the same skill.
+# domain: true marks telecom, billing, payments and enterprise terms used for the domain score.
+terms:
+  - {term: solution architecture, synonyms: [solution design, solutions architecture, architect solutions, end to end architecture]}
+  - {term: enterprise architecture, synonyms: [reference architecture, architecture governance]}
+  - {term: requirements, synonyms: [requirements gathering, business requirements, functional requirements, user stories, prd]}
+  - {term: stakeholder management, synonyms: [stakeholders, executive stakeholders, cross functional]}
+  - {term: presales, synonyms: [pre sales, pre-sales, rfp, rfi, proof of concept, poc, technical win, demos]}
+  - {term: product management, synonyms: [product manager, product strategy, roadmap, roadmapping, product lifecycle]}
+  - {term: agile, synonyms: [scrum, sprint, kanban]}
+  - {term: sdlc, synonyms: [software development lifecycle]}
+  - {term: uat, synonyms: [user acceptance testing, testing]}
+  - {term: rest api, synonyms: [apis, api, restful, rest apis, api integration]}
+  - {term: soap, synonyms: [soap api]}
+  - {term: integration, synonyms: [system integration, systems integration, integrations, middleware]}
+  - {term: microservices, synonyms: [micro services, event driven]}
+  - {term: cloud, synonyms: [cloud native, saas, aws, azure, gcp]}
+  - {term: aws, synonyms: [amazon web services]}
+  - {term: sql, synonyms: [sql queries]}
+  - {term: python, synonyms: []}
+  - {term: ai, synonyms: [artificial intelligence, machine learning, genai, generative ai, llm, agentic]}
+  - {term: data migration, synonyms: [migration, legacy modernization, modernization]}
+  - {term: webhooks, synonyms: [webhook]}
+  - {term: implementation, synonyms: [implementations, implementation consulting, go live, onboarding]}
+  - {term: technical discovery, synonyms: [discovery]}
+  - {term: data mapping, synonyms: [data architecture, data modeling, data models]}
+  - {term: post sales, synonyms: [customer success, technical account management, technical account manager]}
+  - {term: billing, domain: true, synonyms: [invoicing, invoice, invoices, billing systems, convergent billing, metering, metered billing]}
+  - {term: revenue management, domain: true, synonyms: [revenue recognition, revenue assurance, asc 606]}
+  - {term: order to cash, domain: true, synonyms: [o2c, quote to cash, q2c, order management]}
+  - {term: bss, domain: true, synonyms: [business support systems, bss/oss]}
+  - {term: oss, domain: true, synonyms: [operations support systems]}
+  - {term: telecom, domain: true, synonyms: [telecommunications, telco, communications service provider, csp, operator]}
+  - {term: wireless, domain: true, synonyms: [mobile, lte, 5g, mvno, mno, esim, sim]}
+  - {term: rating and charging, domain: true, synonyms: [rating, charging, mediation, ocs]}
+  - {term: payments, domain: true, synonyms: [payment, payment gateway, payment processing]}
+  - {term: subscription, domain: true, synonyms: [subscriptions, recurring revenue, usage based billing, usage based pricing, consumption based, pricing models]}
+  - {term: tax engine, domain: true, synonyms: [vertex, tax, taxation]}
+  - {term: erp, domain: true, synonyms: [oracle fusion, oracle, sap, netsuite]}
+  - {term: crm, domain: true, synonyms: [salesforce, customer management]}
+  - {term: product catalog, domain: true, synonyms: [catalog, cpq]}
+  - {term: tm forum, domain: true, synonyms: [tmforum, oda, etom, sid, open apis]}
+  - {term: partner settlement, domain: true, synonyms: [interconnect, settlement, wholesale billing]}
+certifications:
+  - {term: mba, synonyms: [master of business administration]}
+  - {term: aws certification, synonyms: [aws certified]}
+  - {term: tm forum certification, synonyms: [tm forum oda]}
+  - {term: pmp, synonyms: [project management professional]}
+  - {term: safe, synonyms: [scaled agile]}
+
+# Known gaps from the master resume. Found in a job's requirements, each counts as a missing required skill.
+gaps:
+  - {term: people management, synonyms: [direct reports, people manager, performance reviews, managing managers, people leadership]}
+  - {term: ad tech, synonyms: [adtech, programmatic advertising, ssps, dsps, supply side platform, demand side platform]}
+  - {term: kubernetes, synonyms: [k8s]}
+  - {term: java, synonyms: [c++, c#, golang]}
+  - {term: production coding, synonyms: [production code, hands on coding, software development experience]}
+  - {term: api management products, synonyms: [apigee, mulesoft, boomi, workato, kong]}
+  - {term: netsuite, synonyms: [zendesk]}
+  - {term: life sciences, synonyms: [gxp, veeva]}

@@ -1,0 +1,118 @@
+{% extends "base.html.j2" %}
+{% block title %}Claude Usage · Job Agent{% endblock %}
+{% block styles %}
+.bar-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.ptitle{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+th{font-size:12px;color:var(--muted);font-weight:500}
+tr.total td{font-weight:600;border-bottom:0}
+.scroll{overflow-x:auto}
+.share{display:flex;align-items:center;gap:8px;min-width:140px}.track{flex:1;height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.fill{height:100%;border-radius:4px}
+.stack{display:flex;height:12px;border-radius:4px;overflow:hidden;background:var(--line);min-width:120px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+:root{--p-discover:#7c4dff;--p-draft:#188038;--p-setup:#f9ab00;--accent:var(--primary)}
+@media (prefers-color-scheme:dark){:root{--p-discover:#b39dff;--p-draft:#81c995;--p-setup:#fdd663}}
+.card{display:grid;gap:12px}.note{background:var(--warn-container);color:var(--warn-ink);border-radius:var(--r-sm);padding:10px 14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.tile{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--e1);padding:16px 20px}
+.tile b{display:block;font-size:32px;line-height:40px;font-weight:400;font-variant-numeric:tabular-nums}.tile span{font-size:12px;color:var(--muted)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:14px}th,td{text-align:left;padding:10px 16px;border-bottom:1px solid var(--line-soft);vertical-align:middle}
+tbody tr:hover{background:var(--surface-1)}
+.seg{display:inline-flex;gap:6px;border:0}.seg a{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line);text-decoration:none;color:var(--ink);background:var(--surface);font-size:13px;font-weight:500}
+.seg a[aria-current=page]{background:var(--secondary-container);color:var(--on-secondary-container);border-color:transparent}
+
+{% endblock %}
+{% block content %}
+  <header style="display:grid;gap:8px">
+    <div class="bar-top">
+      <h1 class="title-l">Claude usage</h1>
+      <nav class="seg" aria-label="Period">
+        {% for d, label in [(7, '7 days'), (30, '30 days'), (90, '90 days'), (0, 'All')] %}
+        <a href="/usage?days={{ d }}" {% if d == days %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+    </div>
+    <p class="muted">Every Claude call the agent makes, grouped by process and activity. API $ is what the same calls would cost on the pay as you go API; on Claude Pro you pay the plan, so read it as your share of the allowance.</p>
+  </header>
+
+  {% if not s.count %}
+  <div class="note">No Claude calls recorded in this period. Usage is recorded from this version on: run discover or draft, then refresh.</div>
+  {% else %}
+  <section class="tiles" aria-label="Totals">
+    <div class="tile"><b>{{ '{:,}'.format(s.total.calls) }}</b><span>Claude calls{% if s.total.fail %} · {{ s.total.fail }} failed{% endif %}</span></div>
+    <div class="tile"><b>{{ '{:,}'.format(s.total.input + s.total.output) }}</b><span>new tokens (input + output)</span></div>
+    <div class="tile"><b>{{ '%.0f' % s.cached_share }}%</b><span>of prompt tokens read from cache</span></div>
+    <div class="tile"><b>${{ '%.2f' % s.total.usd }}</b><span>API equivalent cost</span></div>
+    <div class="tile"><b>${{ '%.3f' % s.avg_role_usd }}</b><span>average per tailored resume</span></div>
+  </section>
+
+  {% for p in s.processes %}
+  <section class="card" aria-labelledby="p-{{ p.code }}">
+    <div class="bar-top">
+      <div class="ptitle"><span class="dot" style="background:var(--p-{{ p.code }}, var(--accent))"></span><h2 class="title-m" id="p-{{ p.code }}">{{ p.name }}</h2>
+        <span class="muted">{{ p.blurb }}</span></div>
+      <span class="muted">{{ '%.0f' % p.share }}% of total · ${{ '%.2f' % p.total.usd }}</span>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>Activity</th><th>Model</th><th class="num">Calls</th><th class="num">Avg time</th><th class="num">Input</th><th class="num">Cached</th><th class="num">Output</th><th class="num">API $</th><th>Share of process</th></tr></thead>
+      <tbody>
+      {% for a in p.acts %}
+        <tr><td>{{ a.label }}</td><td>{{ a.model }}</td><td class="num">{{ a.calls }}{% if a.fail %} <span class="muted">({{ a.fail }} failed)</span>{% endif %}</td>
+          <td class="num">{{ '%.0f' % (a.seconds / a.calls) }}s</td><td class="num">{{ '{:,}'.format(a.input) }}</td><td class="num">{{ '{:,}'.format(a.cached) }}</td>
+          <td class="num">{{ '{:,}'.format(a.output) }}</td><td class="num">{{ '%.3f' % a.usd }}</td>
+          <td><div class="share"><div class="track"><div class="fill" style="width:{{ '%.0f' % a.share }}%;background:var(--p-{{ p.code }}, var(--accent))"></div></div><span class="num">{{ '%.0f' % a.share }}%</span></div></td></tr>
+      {% endfor %}
+        <tr class="total"><td>Total</td><td></td><td class="num">{{ p.total.calls }}</td><td></td><td class="num">{{ '{:,}'.format(p.total.input) }}</td>
+          <td class="num">{{ '{:,}'.format(p.total.cached) }}</td><td class="num">{{ '{:,}'.format(p.total.output) }}</td><td class="num">{{ '%.3f' % p.total.usd }}</td><td></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+  {% endfor %}
+
+  {% if s.roles %}
+  <section class="card" aria-labelledby="roles">
+    <div class="bar-top"><h2 class="title-m" id="roles">Draft cost per resume</h2><span class="muted">Most expensive first</span></div>
+    <div class="scroll"><table>
+      <thead><tr><th>Role</th><th class="num">Calls</th><th class="num">Revisions</th><th class="num">Repairs</th><th class="num">Input</th><th class="num">Cached</th><th class="num">Output</th><th class="num">Time</th><th class="num">API $</th></tr></thead>
+      <tbody>
+      {% for r in s.roles %}
+        <tr><td>{{ r.role }}</td><td class="num">{{ r.calls }}</td><td class="num">{{ r.tasks.get('revise', 0) }}</td><td class="num">{{ r.tasks.get('repair', 0) }}</td>
+          <td class="num">{{ '{:,}'.format(r.input) }}</td><td class="num">{{ '{:,}'.format(r.cached) }}</td><td class="num">{{ '{:,}'.format(r.output) }}</td>
+          <td class="num">{{ '%.1f' % (r.seconds / 60) }} min</td><td class="num">{{ '%.3f' % r.usd }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  {% endif %}
+
+  <section class="card" aria-labelledby="runs">
+    <h2 class="title-m" id="runs">Runs</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Run</th><th>Process</th><th>Started</th><th class="num">Calls</th><th class="num">New tokens</th><th class="num">Cached</th><th class="num">API $</th></tr></thead>
+      <tbody>
+      {% for r in s.runs %}
+        <tr><td>{{ r.run_id if r.run_id is not none else 'manual' }}</td><td><span class="dot" style="background:var(--p-{{ r.stage }}, var(--accent))"></span> {{ r.stage | title }}</td>
+          <td>{{ r.first.replace('T', ' ')[:16] }}</td><td class="num">{{ r.calls }}</td><td class="num">{{ '{:,}'.format(r.input + r.output) }}</td>
+          <td class="num">{{ '{:,}'.format(r.cached) }}</td><td class="num">{{ '%.3f' % r.usd }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="card" aria-labelledby="daily">
+    <div class="bar-top"><h2 class="title-m" id="daily">New tokens by day</h2>
+      <div class="legend">{% for code, name, _ in processes %}<span><span class="dot" style="background:var(--p-{{ code }})"></span> {{ name }}</span>{% endfor %}</div></div>
+    <div class="scroll"><table>
+      <thead><tr><th>Day</th><th class="num">Tokens</th><th style="width:55%">By process</th></tr></thead>
+      <tbody>
+      {% for d in s.days %}
+        <tr><td>{{ d.day }}</td><td class="num">{{ '{:,}'.format(d.total) }}</td>
+          <td><div class="stack" style="width:{{ '%.0f' % d.pct }}%" role="img" aria-label="{% for code, name, _ in processes %}{{ name }} {{ '{:,}'.format(d.by.get(code, 0)) }}{% if not loop.last %}, {% endif %}{% endfor %}">
+            {% for code, name, _ in processes %}{% if d.by.get(code) %}<div style="width:{{ '%.1f' % (d.by[code] / d.total * 100) }}%;background:var(--p-{{ code }})" title="{{ name }}: {{ '{:,}'.format(d.by[code]) }}"></div>{% endif %}{% endfor %}
+          </div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  {% endif %}
+{% endblock %}

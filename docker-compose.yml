@@ -1,0 +1,29 @@
+services:
+  # Review page, always on: http://localhost:8787 (bound to this Mac only)
+  web:
+    build: .
+    image: job-agent:latest
+    command: ["web"]
+    env_file: .env
+    ports:
+      - "127.0.0.1:8787:8787"
+    volumes:
+      - ./data:/data
+      - ./config:/app/config:ro
+      - ./secrets:/secrets
+      # writable for the review page only: Settings > Master resume saves here (with versions in resume/versions)
+      - ${MASTER_RESUME_DIR}:/resume
+    restart: unless-stopped
+
+  # Pipeline jobs, run on demand or by the launchd schedule:
+  #   docker compose run --rm agent discover
+  #   docker compose run --rm agent draft
+  agent:
+    image: job-agent:latest
+    profiles: ["jobs"]
+    env_file: .env
+    volumes:
+      - ./data:/data
+      - ./config:/app/config:ro
+      - ./secrets:/secrets
+      - ${MASTER_RESUME_DIR}:/resume:ro

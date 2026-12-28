@@ -1,0 +1,6 @@
+data
+secrets
+.env
+tests
+**/__pycache__
+*.pdf

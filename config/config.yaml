@@ -1,0 +1,613 @@
+# Job search agent configuration.
+# Edit this file, then rerun. The review page also lets you change filters for the next run.
+
+profile:
+  name: Miguel Chavez
+  email: you@example.com
+  years_experience: 15
+  # Path inside the container. docker-compose mounts your Google Drive resume folder at /resume.
+  master_resume: /resume/master_resume.md
+
+search:
+  target_titles:
+    - solutions architect
+    - solution architect
+    - solutions engineer
+    - sales engineer
+    - presales
+    - technical product manager
+    - product manager
+    - business process architect
+    - senior business analyst
+    - business systems analyst
+    - implementation architect
+    - implementation consultant
+    - business solution architect
+    - enterprise architect
+    - business systems architect
+    - billing engineer
+    - billing systems engineer
+    # AI roles (added 2026-12-05). Whole-word phrases: "ai solutions" covers AI Solutions Architect/Manager/Program Manager,
+    # "applied ai" covers Applied AI Architect/Analyst, "agentic" covers Agentic AI Strategy and similar.
+    - ai solutions
+    - ai architect
+    - applied ai
+    - agentic
+    - ai strategy
+    - ai product
+    - ai transformation
+  exclude_title_words:
+    - intern
+    - junior
+    - associate
+    - "engineer i"
+    - "engineer ii"
+    - software engineer
+    - recruiter
+    - account executive
+    - entry level
+    - growth
+    - marketing
+    - consumer
+    - ads
+    - advertising
+    - designer
+    - data scientist
+    - gaming
+    - creator
+    # Off-domain areas and third-party products: in past runs these titles never reached the 55% fit floor
+    - physics
+    - quantum
+    - hpc
+    - automotive
+    - manufacturing
+    - retail
+    - health
+    - home
+    - finops
+    - inbound
+    - smb
+    - ataccama
+    - windchill
+    - plm
+    - databricks
+    - itsm
+    - observability
+  # Broad targets need a domain word in the title too (whole words). Narrows plain "product manager" to the
+  # platform, API, billing, payments, telecom and enterprise roles that fit the profile.
+  qualified_targets:
+    product manager: [platform, platforms, technical, api, apis, billing, payments, payment, revenue, monetization,
+                      pricing, telecom, telecommunications, wireless, connectivity, network, networking, integration,
+                      integrations, enterprise, b2b, saas, financial, fintech, finance, tax, erp, order, invoicing,
+                      procurement, partner, partners, ecosystem, developer, infrastructure, ai, agent, agents,
+                      automation, commerce, checkout, crm]
+    # Broad title: keep it only for business systems, billing, revenue and telecom architecture roles.
+    enterprise architect: [business, systems, billing, revenue, monetization, pricing, payments, finance, financial,
+                           erp, crm, order, quote, telecom, telecommunications, bss, oss, saas, integration,
+                           integrations, commerce]
+  lanes:
+    local:
+      label: Local near Philadelphia, PA
+      size: 10
+      radius_miles: 30
+      # Places within about 30 miles of Philadelphia. Matched against the posting location text.
+      places:
+        - Philadelphia
+        - North Wales
+        - Blue Bell
+        - Fort Washington
+        - Horsham
+        - Spring House
+        - Ambler
+        - Lansdale
+        - Plymouth Meeting
+        - Conshohocken
+        - King of Prussia
+        - Wayne
+        - Radnor
+        - Malvern
+        - Berwyn
+        - Chesterbrook
+        - Newtown Square
+        - West Chester
+        - Exton
+        - Collegeville
+        - Norristown
+        - Willow Grove
+        - Warminster
+        - Doylestown
+        - Bala Cynwyd
+        - Philadelphia
+        - Trevose
+        - Bensalem
+        - Media
+        - Cherry Hill
+      # Any work arrangement counts here: on site, hybrid or remote.
+    remote:
+      label: Remote, United States
+      size: 10
+    nynj:
+      label: New York City and New Jersey
+      size: 10
+      # On site, hybrid or remote. Remote counts here when every listed location is in NYC or New Jersey;
+      # remote roles across several states go to the Remote list. require_hybrid: true keeps only hybrid on site roles.
+      require_hybrid: false
+      states: [NJ]              # any location in these states
+      places:
+        - New York
+        - NYC
+        - Manhattan
+        - Brooklyn
+        - Jersey City
+        - Hoboken
+        - Newark
+        - Princeton
+        - Plainsboro
+        - Trenton
+        - Iselin
+        - Edison
+        - Bridgewater
+        - Wilmington
+
+validation:
+  max_age_days: 35          # gate 3: first published OR last updated within this many days (newer date counts)
+  max_open_days: 120        # gate 4 (Stripe, Anthropic and others keep active roles open for months)
+  max_reposts: 2            # gate 4
+  min_base_pay: 160000      # gate 7, applied when a range is posted
+  max_travel_percent: 100   # gate 7 (100 = no travel limit; Miguel is open to travel)
+  home_state: PA            # gate 6
+  evergreen_words:
+    - talent pool
+    - talent community
+    - evergreen
+    - general application
+    - future opportunities
+    - pipeline role
+  dealbreaker_words:
+    - security clearance
+    - ts/sci
+    - active clearance
+
+scoring:
+  recruiter_top_n: 0        # 0 = every role above ats_floor gets the recruiter review and a keyword based fit score
+  fit_floor: 55             # honest keyword fit (the posting's own keywords) needed to be shortlisted and drafted
+  max_per_company: 0        # 0 = no limit: every role at a company competes on score. Set a number to cap a company per list.
+  ats_floor: 65             # discovery rule score below this is filtered before the recruiter review
+  ats_target: 80            # the ATS agent revises each tailored resume until it matches the job at this level
+  max_revisions: 2          # revision rounds per resume (each is one Claude call)
+  guard_repair: true        # when the accuracy guard flags lines, rewrite only those lines once and check again
+  detail_cache_days: 14     # reuse job details fetched in the last N days; open status is always checked live
+  weights: {ats: 0.5, recruiter: 0.5}
+
+claude:
+  model: sonnet             # default for any task not listed below
+  timeout_seconds: 240
+  # Per task. haiku uses far less of your Pro allowance; keep sonnet where writing quality and accuracy matter.
+  models:
+    profile: sonnet         # builds the skills index and profile card, only when the master resume changes
+    recruiter: haiku        # scores fit for about 30 roles a week and lists each job's ATS keywords
+    ats: haiku              # fallback keyword pull when a role has none from the recruiter step
+    writer: sonnet          # writes and revises the tailored resume
+    guard: sonnet           # accuracy check against the master resume (catches invented facts)
+
+pdf:
+  default_template: executive_two_page
+  consulting_template: executive_one_page
+  consulting_employers: [McKinsey, BCG, Boston Consulting Group, Bain, Deloitte, Accenture, EY, PwC, KPMG, Cartesian, Guidehouse, Thoughtworks, Slalom, West Monroe, Capgemini, EPAM]
+
+notify:
+  to: you@example.com          # where the Monday email goes
+  sender: your.agent.account@example.com   # the Gmail account you authorize with auth-gmail
+  review_url: http://localhost:8787
+
+# Seed companies. Run `docker compose run --rm agent check-sources` to confirm each board works.
+# type: greenhouse | lever | ashby | workday
+companies:
+  # The full catalog. Turn companies on or off for the next run in the "Companies for the next run" section
+  # of the review page (saved in data/companies.yaml); paused companies stay here.
+  # ---------- Telecom, communications and network ----------
+  - name: Comcast
+    type: workday
+    host: comcast.wd115.myworkdayjobs.com
+    tenant: comcast
+    site: Comcast_Careers
+    search: &wd_search [solution architect, solutions engineer, product manager, technical product manager, business analyst, ai solutions, applied ai, agentic]
+  - name: Verizon
+    type: workday
+    host: verizon.wd12.myworkdayjobs.com
+    tenant: verizon
+    site: verizon-careers
+    search: *wd_search
+  - name: T-Mobile
+    type: workday
+    host: tmobile.wd1.myworkdayjobs.com
+    tenant: tmobile
+    site: External
+    search: *wd_search
+  - name: Ciena
+    type: workday
+    host: ciena.wd5.myworkdayjobs.com
+    tenant: ciena
+    site: Careers
+    search: *wd_search
+  - name: CSG
+    type: workday
+    host: csgi.wd5.myworkdayjobs.com
+    tenant: csgi
+    site: CSGCareers
+    search: *wd_search
+  - name: Zoom
+    type: workday
+    host: zoom.wd5.myworkdayjobs.com
+    tenant: zoom
+    site: Zoom
+    search: *wd_search
+  - name: RingCentral
+    type: workday
+    host: ringcentral.wd1.myworkdayjobs.com
+    tenant: ringcentral
+    site: RingCentral_Careers
+    search: *wd_search
+  - name: Equinix
+    type: workday
+    host: equinix.wd1.myworkdayjobs.com
+    tenant: equinix
+    site: External
+    search: *wd_search
+  - {name: Netcracker, type: greenhouse, slug: netcracker}
+  - {name: Twilio, type: greenhouse, slug: twilio}
+  - {name: Bandwidth, type: greenhouse, slug: bandwidth}
+  - {name: Vonage, type: greenhouse, slug: vonage}
+  - {name: Tailscale, type: greenhouse, slug: tailscale}
+
+  # ---------- Consulting and IT services ----------
+  - name: Accenture
+    type: workday
+    host: accenture.wd103.myworkdayjobs.com
+    tenant: accenture
+    site: AccentureCareers
+    search: *wd_search
+  - name: PwC
+    type: workday
+    host: pwc.wd3.myworkdayjobs.com
+    tenant: pwc
+    site: Global_Experienced_Careers
+    search: *wd_search
+  - name: Guidehouse
+    type: workday
+    host: guidehouse.wd1.myworkdayjobs.com
+    tenant: guidehouse
+    site: External
+    search: *wd_search
+  - {name: Thoughtworks, type: greenhouse, slug: thoughtworks}
+
+  # ---------- Near Philadelphia (King of Prussia, Oaks, Blue Bell) ----------
+  - name: Vertex
+    type: workday
+    host: vertexinc.wd1.myworkdayjobs.com
+    tenant: vertexinc
+    site: VertexInc
+    search: *wd_search
+  - name: SEI
+    type: workday
+    host: seic.wd1.myworkdayjobs.com
+    tenant: seic
+    site: SEI_Global_Services
+    search: *wd_search
+  - name: Unisys
+    type: workday
+    host: unisys.wd5.myworkdayjobs.com
+    tenant: unisys
+    site: External
+    search: *wd_search
+
+  # ---------- Big tech and cloud platforms ----------
+  - name: Amazon
+    type: amazon
+    search: [solutions architect, technical product manager, product manager technical, solutions engineer]
+  - name: Salesforce
+    type: workday
+    host: salesforce.wd12.myworkdayjobs.com
+    tenant: salesforce
+    site: External_Career_Site
+    search: *wd_search
+  - name: NVIDIA
+    type: workday
+    host: nvidia.wd5.myworkdayjobs.com
+    tenant: nvidia
+    site: NVIDIAExternalCareerSite
+    search: *wd_search
+  - {name: Databricks, type: greenhouse, slug: databricks}
+  - {name: Snowflake, type: ashby, slug: snowflake}
+  - {name: MongoDB, type: greenhouse, slug: mongodb}
+  - {name: Datadog, type: greenhouse, slug: datadog}
+  - {name: Cloudflare, type: greenhouse, slug: cloudflare}
+  - {name: Elastic, type: greenhouse, slug: elastic}
+  - {name: Okta, type: greenhouse, slug: okta}
+
+  # ---------- AI platforms ----------
+  - {name: Anthropic, type: greenhouse, slug: anthropic}
+  - {name: OpenAI, type: ashby, slug: openai}
+  - {name: Glean, type: greenhouse, slug: gleanwork}
+
+  # ---------- Billing, revenue and payments ----------
+  - {name: Stripe, type: greenhouse, slug: stripe}
+  - {name: Adyen, type: greenhouse, slug: adyen}
+  - {name: Zuora, type: greenhouse, slug: zuora}
+  - {name: Brex, type: greenhouse, slug: brex}
+  - {name: Affirm, type: greenhouse, slug: affirm}
+  - {name: Ramp, type: ashby, slug: ramp}
+  - {name: Orb, type: ashby, slug: orb}
+  - {name: BILL, type: greenhouse, slug: billcom}   # added 2026-12-14
+  - name: FIS
+    type: workday
+    host: fis.wd5.myworkdayjobs.com
+    tenant: fis
+    site: SearchJobs
+    search: *wd_search
+  # Added 2026-11-10 (job boards confirmed by scripts/probe_companies.py)
+  - name: Fiserv
+    type: workday
+    host: fiserv.wd5.myworkdayjobs.com
+    tenant: fiserv
+    site: EXT
+    search: *wd_search
+  - name: PayPal
+    type: workday
+    host: paypal.wd1.myworkdayjobs.com
+    tenant: paypal
+    site: jobs
+    search: *wd_search
+  - name: Global Payments
+    type: workday
+    host: tsys.wd1.myworkdayjobs.com
+    tenant: tsys
+    site: tsys
+    search: *wd_search
+  - name: Mastercard
+    type: workday
+    host: mastercard.wd1.myworkdayjobs.com
+    tenant: mastercard
+    site: CorporateCareers
+    search: *wd_search
+  - {name: Metronome, type: greenhouse, slug: metronome}
+  - {name: Conga, type: greenhouse, slug: conga}
+  - {name: Boomi, type: greenhouse, slug: boomilp}
+  - {name: Kaseya, type: greenhouse, slug: kaseya}
+  - name: Clarivate
+    type: workday
+    host: clarivate.wd3.myworkdayjobs.com
+    tenant: clarivate
+    site: Clarivate_Careers
+    search: *wd_search
+  - {name: Cox Communications, type: smartrecruiters, company_id: CoxEnterprises2, search: [architect, product manager, solutions engineer, business analyst]}
+
+  # ---------- Banks and financial services (added 2026-11-10, confirmed by scripts/probe_companies.py banks) ----------
+  - name: Bank of America
+    type: workday
+    host: ghr.wd1.myworkdayjobs.com
+    tenant: ghr
+    site: "Lateral-US"
+    search: *wd_search
+  - name: Wells Fargo
+    type: workday
+    host: wd1.myworkdaysite.com
+    tenant: wf
+    site: "WellsFargoJobs"
+    search: *wd_search
+  - name: Citi
+    type: workday
+    host: citi.wd5.myworkdayjobs.com
+    tenant: citi
+    site: "2"
+    search: *wd_search
+  - name: Capital One
+    type: workday
+    host: capitalone.wd12.myworkdayjobs.com
+    tenant: capitalone
+    site: "Capital_One"
+    search: *wd_search
+  - name: PNC
+    type: workday
+    host: pnc.wd5.myworkdayjobs.com
+    tenant: pnc
+    site: "External"
+    search: *wd_search
+  - name: TD Bank
+    type: workday
+    host: td.wd3.myworkdayjobs.com
+    tenant: td
+    site: "TD_Bank_Careers"
+    search: *wd_search
+  - name: Truist
+    type: workday
+    host: truist.wd1.myworkdayjobs.com
+    tenant: truist
+    site: "Careers"
+    search: *wd_search
+  - name: "U.S. Bank"
+    type: workday
+    host: usbank.wd1.myworkdayjobs.com
+    tenant: usbank
+    site: "US_Bank_Careers"
+    search: *wd_search
+  - name: "M&T Bank"
+    type: workday
+    host: mtb.wd5.myworkdayjobs.com
+    tenant: mtb
+    site: "MTB"
+    search: *wd_search
+  - name: Santander US
+    type: workday
+    host: santander.wd3.myworkdayjobs.com
+    tenant: santander
+    site: "SantanderCareers"
+    search: *wd_search
+  - name: Morgan Stanley
+    type: workday
+    host: ms.wd5.myworkdayjobs.com
+    tenant: ms
+    site: "External"
+    search: *wd_search
+  - name: State Street
+    type: workday
+    host: statestreet.wd1.myworkdayjobs.com
+    tenant: statestreet
+    site: "Global"
+    search: *wd_search
+  - name: Ally
+    type: workday
+    host: ally.wd1.myworkdayjobs.com
+    tenant: ally
+    site: "ally"
+    search: *wd_search
+  - name: Vanguard
+    type: workday
+    host: vanguard.wd5.myworkdayjobs.com
+    tenant: vanguard
+    site: "vanguard_external"
+    search: *wd_search
+  - name: Synchrony
+    type: workday
+    host: synchronyfinancial.wd5.myworkdayjobs.com
+    tenant: synchronyfinancial
+    site: "Careers"
+    search: *wd_search
+  - name: Customers Bank
+    type: workday
+    host: customersbank.wd1.myworkdayjobs.com
+    tenant: customersbank
+    site: "CustomersbankCareers"
+    search: *wd_search
+  - {name: Chime, type: greenhouse, slug: chime}
+  - {name: SoFi, type: greenhouse, slug: sofi}
+
+  # ---------- Added: more telecom, consulting and big tech ----------
+  - {name: GFiber, type: greenhouse, slug: googlefiber}
+  - {name: West Monroe, type: greenhouse, slug: westmonroe4}
+  - name: Cisco
+    type: workday
+    host: cisco.wd5.myworkdayjobs.com
+    tenant: cisco
+    site: Cisco_Careers
+    search: *wd_search
+  - {name: ServiceNow, type: smartrecruiters, company_id: ServiceNow, search: [architect, product manager, technical product manager, solution consultant]}
+
+  # Career sites with no public feed: read with a real browser (slower; up to max_jobs job pages each).
+  # Sites that show no posting date are dated by when the agent first sees a job (first crawl = baseline).
+  - name: Google
+    type: web
+    search_url: "https://www.google.com/about/careers/applications/jobs/results?q={q}&location=United%20States"
+    job_link: '/about/careers/applications/jobs/results/(?P<id>\d+)-'
+    # Job pages repeat the search results list first, and show the location after a "place" icon.
+    content_start: "Go to next page"
+    location_regex: '\nplace\n([^\n]+(?:\n\s*;[^\n]+)*)'
+    search: &web_search [solutions architect, product manager, technical product manager, solutions engineer, ai solutions, agentic]
+  - name: Microsoft
+    type: web
+    search_url: "https://apply.careers.microsoft.com/careers?query={q}&location=United%20States"
+    job_link: 'careers\.microsoft\.com/.*?job/(?P<id>\d{5,})'
+    search: *web_search
+  - name: Apple
+    type: web
+    search_url: "https://jobs.apple.com/en-us/search?search={q}&sort=relevance&location=united-states-USA"
+    job_link: 'jobs\.apple\.com/en-us/details/(?P<id>[\d-]+)/'
+    search: *web_search
+  - name: Meta
+    type: web
+    search_url: "https://www.metacareers.com/jobsearch/?q={q}"
+    job_link: 'metacareers\.com/profile/job_details/(?P<id>\d+)'
+    search: *web_search
+  - name: Oracle
+    type: web
+    search_url: "https://careers.oracle.com/jobs/#en/sites/jobsearch/requisitions?keyword={q}&location=United+States&locationLevel=country"
+    job_link: '/sites/jobsearch/job/(?P<id>\d+)'
+    search: *web_search
+  - name: Siemens
+    type: web
+    # Avature careers site; 42386=[812209] is the United States country filter. Shows 6 results per search.
+    search_url: "https://jobs.siemens.com/en_US/externaljobs/SearchJobs/{q_path}?42386=%5B812209%5D&42386_format=17546&listFilterMode=1"
+    job_link: 'jobs\.siemens\.com/en_US/externaljobs/JobDetail/(?:[^/?#]+/)*(?P<id>\d{5,})'
+    search: [solutions architect, solution architect, solutions engineer, presales, product manager, technical product manager, enterprise architect, integration architect]
+  - name: Siemens Digital Industries Software
+    type: web
+    # Siemens software careers site; also lists roles not on jobs.siemens.com (Intelligence Center X, Mendix).
+    search_url: "https://jobs.sw.siemens.com/locations/usa/jobs/?q={q}"
+    job_link: 'jobs\.sw\.siemens\.com/[^/]+/[^/]+/(?P<id>[A-F0-9]{32})/job'
+    search: [solutions architect, solutions engineer, presales, product manager, technical product manager, enterprise architect]
+  - name: AT&T
+    type: web
+    # AT&T careers site (att.jobs). Most roles are on site five days a week in Dallas, Plano, Atlanta or Alpharetta;
+    # the location rules drop those, so mainly remote or Philadelphia and New York area roles get through.
+    search_url: "https://www.att.jobs/search-jobs/{q_path}"
+    job_link: 'att\.jobs/(?:en/)?job/[^/]+/[^/]+/117/(?P<id>\d+)'
+    search: [solution architect, enterprise architecture, billing, BSS, technical product manager, product management, solutions engineer]
+  - name: IBM
+    type: web
+    search_url: "https://www.ibm.com/careers/search?q={q}&field_keyword_05[0]=United%20States"
+    job_link: '/careers/JobDetail\?jobId=(?P<id>\d+)'
+    search: [solutions architect, product manager, technical product manager, solutions engineer, enterprise architect]
+  - name: Nokia
+    type: web
+    search_url: "https://jobs.nokia.com/en/sites/CX_1/requisitions?keyword={q}&location=United+States&locationLevel=country"
+    job_link: '/sites/CX_1/job/(?P<id>\d+)'
+    search: *web_search
+  - name: Ericsson
+    type: web
+    search_url: "https://jobs.ericsson.com/careers?query={q}&location=United%20States"
+    job_link: 'jobs\.ericsson\.com/careers/job/(?P<id>\d+)'
+    search: *web_search
+  - {name: SAP, type: smartrecruiters, company_id: SAPITBusinessSysteme, search: [""]}   # Newtown Square, PA; jobs.sap.com runs on SmartRecruiters
+  - name: Qlik   # King of Prussia, PA
+    type: web
+    search_url: "https://careerhub.qlik.com/careers?query={q}&location=United%20States"
+    job_link: 'careerhub\.qlik\.com/careers/job/(?P<id>\d+)'
+    search: *web_search
+  - name: Deloitte
+    type: web
+    search_url: "https://apply.deloitte.com/en_US/careers/SearchJobs/{q_path}"
+    job_link: 'apply\.deloitte\.com/en_US/careers/JobDetail/[^/]+/(?P<id>\d+)'
+    search: *web_search
+  - name: EY
+    levels_slug: ernst-and-young   # name on Levels.fyi, for the pay estimate
+    type: web
+    search_url: "https://careers.ey.com/ey/search/?q={q}&locationsearch=United+States"
+    job_link: 'careers\.ey\.com/ey/job/[^/]+/(?P<id>\d+)/'
+    search: *web_search
+  - name: KPMG
+    type: web
+    search_url: "https://www.kpmguscareers.com/job-search/?keyword={q}"
+    job_link: 'kpmguscareers\.com/jobdetail/\?jobId=(?P<id>\d+)'
+    search: *web_search
+  - name: Capgemini
+    type: web
+    search_url: "https://careers.capgemini.com/search/?q={q}&locationsearch=United+States"
+    job_link: 'careers\.capgemini\.com/job/[^/]+/(?P<id>\d+)/'
+    search: *web_search
+  - name: Slalom
+    type: web
+    search_url: "https://jobs.slalom.com/en_US/careersmarketplace/SearchJobs/{q_path}"
+    job_link: 'jobs\.slalom\.com/en_US/careersmarketplace/JobDetail\?jobId=(?P<id>\d+)'
+    search: *web_search
+  - name: EPAM
+    type: web
+    search_url: "https://careers.epam.com/en/jobs?search={q}"
+    job_link: 'careers\.epam\.com/en/vacancy/(?P<id>[^/?#]+)'
+    search: *web_search
+
+# Levels.fyi pay estimate shown as additional information on shortlisted roles (no key needed, cached 30 days).
+# Never used by the gates or the score. Add levels_slug to a company above if its Levels.fyi name differs.
+levels:
+  enabled: false   # Levels.fyi blocks automated lookups (403); the page keeps a Check Levels.fyi link
+
+# Optional: SerpApi Google Jobs discovery (free plan 250 searches a month). Needs SERPAPI_KEY in .env.
+# Results are used only to find postings hosted on Greenhouse, Lever, Ashby or Workday, which are
+# then fetched and validated from that system. Nothing from the search result itself is trusted.
+discovery:
+  serpapi_queries:
+    - {q: "solutions architect billing", location: "Philadelphia, Pennsylvania"}
+    - {q: "technical product manager telecom", location: "Philadelphia, Pennsylvania"}
+    - {q: "solutions architect telecom remote", location: "United States"}
+    - {q: "solutions engineer payments remote", location: "United States"}
+    - {q: "AI solutions architect", location: "Philadelphia, Pennsylvania"}
+    - {q: "agentic AI solutions remote", location: "United States"}
